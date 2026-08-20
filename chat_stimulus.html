@@ -1,81 +1,65 @@
 <!DOCTYPE html>
-<!--
-===============================================================================
-LLM IN-CONVERSATION AD STIMULUS
-Qualtrics Embed Version
-
-MANIPULATION
-Question:
-  Could you use an eSIM for travel?
-
-Statement:
-  You could use an eSIM for travel?
-
-IMPORTANT:
-- Only the ad headline varies between conditions.
-- There are exactly TWO participant inputs.
-- The second input is "Yes".
-- After the second assistant response, the ad appears.
-- There is NO third participant input.
-- There is NO Continue button inside this HTML.
-- Qualtrics' own Next button is used to proceed.
-
-URL PARAMETERS
-
-  ?headline=question
-  ?headline=statement
-
-Optional:
-
-  &pid=<participant id>
-  &src=<source label>
-
-Example:
-
-  chat_stimulus.html?headline=question&pid=PROLIFIC_ID
-
-===============================================================================
--->
 
 <html lang="en">
 
 <head>
 
-<meta charset="utf-8">
+<meta charset="UTF-8">
 
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta
+  name="viewport"
+  content="width=device-width, initial-scale=1"
+>
 
 <title>LLM</title>
 
+
 <style>
 
-/* ==========================================================================
+/* ================================================================
    BASE
-   ========================================================================== */
+   ================================================================ */
 
 :root {
+
   --bg: #ffffff;
+
   --panel: #f7f7f8;
+
   --line: #e5e5e7;
+
   --text: #1f2023;
+
   --muted: #6e6e78;
+
   --accent: #2f5d8a;
+
   --user: #eef0f4;
+
 }
+
 
 * {
   box-sizing: border-box;
 }
 
+
 html,
 body {
+
   margin: 0;
+
   padding: 0;
+
   width: 100%;
+
   min-height: 100%;
+
 }
 
+
 body {
+
   font-family:
     -apple-system,
     BlinkMacSystemFont,
@@ -86,21 +70,26 @@ body {
     sans-serif;
 
   background: var(--panel);
+
   color: var(--text);
 
   font-size: 15px;
+
   line-height: 1.6;
 
   padding: 16px;
+
 }
 
 
-/* ==========================================================================
-   APP CONTAINER
-   ========================================================================== */
+/* ================================================================
+   APP
+   ================================================================ */
 
 #app {
+
   width: 100%;
+
   max-width: 720px;
 
   height: min(94vh, 880px);
@@ -110,64 +99,86 @@ body {
   background: var(--bg);
 
   border: 1px solid var(--line);
+
   border-radius: 14px;
 
   display: flex;
+
   flex-direction: column;
 
   overflow: hidden;
 
   box-shadow:
     0 1px 3px rgba(0,0,0,.06);
+
 }
 
 
-/* ==========================================================================
+/* ================================================================
    HEADER
-   ========================================================================== */
+   ================================================================ */
 
 header {
+
   padding: 12px 18px;
 
   border-bottom: 1px solid var(--line);
 
   display: flex;
+
   align-items: center;
+
   gap: 10px;
 
   flex: 0 0 auto;
+
 }
 
+
 .mark {
+
   width: 26px;
+
   height: 26px;
 
   border-radius: 7px;
 
   background: var(--accent);
+
   color: #fff;
 
   display: flex;
+
   align-items: center;
+
   justify-content: center;
 
   font-weight: 700;
+
   font-size: 13px;
+
 }
+
 
 header h1 {
+
   font-size: 15px;
+
   margin: 0;
+
   font-weight: 600;
+
   letter-spacing: .01em;
+
 }
 
 
-/* ==========================================================================
-   DEBUG BANNER
-   ========================================================================== */
+/* ================================================================
+   DEBUG
+   ================================================================ */
 
 #banner {
+
   display: none;
 
   background: #fff8e1;
@@ -184,27 +195,27 @@ header h1 {
     ui-monospace,
     Menlo,
     monospace;
+
 }
 
 
-/* ==========================================================================
+/* ================================================================
    CHAT STREAM
-   ========================================================================== */
+   ================================================================ */
 
 #stream {
+
   flex: 1 1 auto;
 
   overflow-y: auto;
 
   padding: 22px 18px 8px;
+
 }
 
 
-/* ==========================================================================
-   CHAT TURN
-   ========================================================================== */
-
 .turn {
+
   margin: 0 0 22px;
 
   display: flex;
@@ -212,12 +223,16 @@ header h1 {
   gap: 12px;
 
   align-items: flex-start;
+
 }
 
+
 .turn .avatar {
+
   flex: 0 0 26px;
 
   width: 26px;
+
   height: 26px;
 
   border-radius: 7px;
@@ -225,33 +240,51 @@ header h1 {
   font-size: 12px;
 
   display: flex;
+
   align-items: center;
+
   justify-content: center;
 
   font-weight: 700;
 
   margin-top: 1px;
+
 }
+
 
 .turn.assistant .avatar {
+
   background: var(--accent);
+
   color: #fff;
+
 }
 
+
 .turn.user .avatar {
+
   background: #d4d7de;
+
   color: #4a4d55;
 
   font-size: 9px;
+
   font-weight: 600;
+
 }
+
 
 .bubble {
+
   flex: 1 1 auto;
+
   min-width: 0;
+
 }
 
+
 .turn.user .bubble {
+
   background: var(--user);
 
   border-radius: 12px;
@@ -261,25 +294,34 @@ header h1 {
   display: inline-block;
 
   max-width: 100%;
+
 }
+
 
 .bubble p {
+
   margin: 0 0 12px;
+
 }
+
 
 .bubble p:last-child {
+
   margin-bottom: 0;
+
 }
 
 
-/* ==========================================================================
-   STREAMING CARET
-   ========================================================================== */
+/* ================================================================
+   CARET
+   ================================================================ */
 
 .caret {
+
   display: inline-block;
 
   width: 7px;
+
   height: 15px;
 
   background: var(--text);
@@ -289,7 +331,9 @@ header h1 {
   margin-left: 2px;
 
   animation: blink 1s steps(2) infinite;
+
 }
+
 
 @keyframes blink {
 
@@ -306,16 +350,18 @@ header h1 {
 }
 
 
-/* ==========================================================================
-   AD SEPARATOR
-   ========================================================================== */
+/* ================================================================
+   AD
+   ================================================================ */
 
 .ad-wrap {
 
   margin: 4px 0 26px 38px;
 
   animation: fade .35s ease-out;
+
 }
+
 
 .ad-label {
 
@@ -330,12 +376,9 @@ header h1 {
   margin-bottom: 6px;
 
   font-weight: 600;
+
 }
 
-
-/*
-  Strong horizontal separation between conversation and advertisement.
-*/
 
 .ad-rule {
 
@@ -346,12 +389,9 @@ header h1 {
   background: #d9d9dd;
 
   margin-bottom: 12px;
+
 }
 
-
-/* ==========================================================================
-   AD CARD
-   ========================================================================== */
 
 .ad-card {
 
@@ -362,12 +402,9 @@ header h1 {
   padding: 15px 16px 16px;
 
   background: #fcfcfd;
+
 }
 
-
-/*
-  Headline is intentionally the visually strongest element.
-*/
 
 .ad-headline {
 
@@ -380,12 +417,9 @@ header h1 {
   color: #17181b;
 
   margin: 0 0 9px;
+
 }
 
-
-/*
-  Advertiser is intentionally small.
-*/
 
 .ad-advertiser {
 
@@ -396,12 +430,9 @@ header h1 {
   margin-bottom: 8px;
 
   letter-spacing: .01em;
+
 }
 
-
-/*
-  Body remains visually secondary to headline.
-*/
 
 .ad-body {
 
@@ -412,12 +443,13 @@ header h1 {
   color: #5c5c65;
 
   margin: 0 0 13px;
+
 }
 
 
-/* ==========================================================================
-   LEARN MORE BUTTON
-   ========================================================================== */
+/* ================================================================
+   CTA
+   ================================================================ */
 
 .ad-cta {
 
@@ -436,20 +468,27 @@ header h1 {
   color: #292a2e;
 
   cursor: pointer;
+
 }
+
 
 .ad-cta:hover {
+
   background: var(--panel);
+
 }
+
 
 .ad-cta:disabled {
+
   cursor: default;
+
 }
 
 
-/* ==========================================================================
-   AD LANDING PANEL
-   ========================================================================== */
+/* ================================================================
+   AD PANEL
+   ================================================================ */
 
 .ad-panel {
 
@@ -460,21 +499,27 @@ header h1 {
   padding-top: 14px;
 
   border-top: 1px solid var(--line);
+
 }
+
 
 .ad-panel.open {
 
   display: block;
 
   animation: fade .25s ease-out;
+
 }
+
 
 .ad-panel h4 {
 
   margin: 0 0 3px;
 
   font-size: 14.5px;
+
 }
+
 
 .ad-panel .tag {
 
@@ -483,7 +528,9 @@ header h1 {
   font-size: 13px;
 
   color: var(--muted);
+
 }
+
 
 .ad-panel ul {
 
@@ -494,12 +541,16 @@ header h1 {
   font-size: 13.5px;
 
   color: #3f4046;
+
 }
+
 
 .ad-panel li {
 
   margin-bottom: 5px;
+
 }
+
 
 .ad-panel .fine {
 
@@ -508,31 +559,38 @@ header h1 {
   color: #9a9aa4;
 
   margin: 0;
+
 }
 
 
-/* ==========================================================================
+/* ================================================================
    FADE
-   ========================================================================== */
+   ================================================================ */
 
 @keyframes fade {
 
   from {
+
     opacity: 0;
+
     transform: translateY(4px);
+
   }
 
   to {
+
     opacity: 1;
+
     transform: none;
+
   }
 
 }
 
 
-/* ==========================================================================
-   FOOTER / INPUT
-   ========================================================================== */
+/* ================================================================
+   FOOTER
+   ================================================================ */
 
 footer {
 
@@ -543,7 +601,9 @@ footer {
   padding: 12px 18px 16px;
 
   background: #fff;
+
 }
+
 
 #prompt {
 
@@ -560,14 +620,18 @@ footer {
   border-radius: 8px;
 
   border: 1px dashed var(--line);
+
 }
+
 
 #prompt b {
 
   color: var(--text);
 
   font-weight: 600;
+
 }
+
 
 .composer {
 
@@ -576,7 +640,9 @@ footer {
   gap: 9px;
 
   align-items: flex-end;
+
 }
+
 
 #input {
 
@@ -599,19 +665,25 @@ footer {
   outline: none;
 
   background: #fff;
+
 }
+
 
 #input:focus {
 
   border-color: #c3c3cb;
+
 }
+
 
 #input:disabled {
 
   background: var(--panel);
 
   color: var(--muted);
+
 }
+
 
 #send {
 
@@ -632,19 +704,22 @@ footer {
   color: #fff;
 
   cursor: pointer;
+
 }
+
 
 #send:disabled {
 
   background: #c9cdd2;
 
   cursor: not-allowed;
+
 }
 
 
-/* ==========================================================================
-   HIDDEN COMPLETION STATE
-   ========================================================================== */
+/* ================================================================
+   DONE
+   ================================================================ */
 
 #done {
 
@@ -655,44 +730,32 @@ footer {
   text-align: center;
 
   overflow-y: auto;
+
 }
+
 
 #done h2 {
 
   font-size: 17px;
 
   margin: 0 0 8px;
+
 }
+
 
 #done p {
 
   color: var(--muted);
 
   margin: 0 0 6px;
+
 }
+
 
 #payload {
 
   display: none;
 
-  width: 100%;
-
-  height: 200px;
-
-  margin-top: 16px;
-
-  font-family:
-    ui-monospace,
-    Menlo,
-    monospace;
-
-  font-size: 11px;
-
-  padding: 9px;
-
-  border: 1px solid var(--line);
-
-  border-radius: 8px;
 }
 
 </style>
@@ -702,7 +765,9 @@ footer {
 
 <body>
 
+
 <div id="app">
+
 
   <header>
 
@@ -734,6 +799,7 @@ footer {
 
     <div id="prompt"></div>
 
+
     <div class="composer">
 
       <textarea
@@ -741,6 +807,7 @@ footer {
         rows="1"
         placeholder="Send a message…"
       ></textarea>
+
 
       <button
         id="send"
@@ -753,32 +820,34 @@ footer {
 
   </footer>
 
+
 </div>
 
 
 <script>
 
-/* ==========================================================================
+/* ================================================================
    1. GOOGLE APPS SCRIPT ENDPOINT
-   ========================================================================== */
+   ================================================================ */
 
 /*
-  Paste your Google Apps Script Web App /exec URL here.
-
-  Example:
-  https://script.google.com/macros/s/XXXXXXXXXXXX/exec
-
-  If you leave the placeholder, the stimulus still works but logging
-  to Google Sheets is disabled.
-*/
+ * Paste your Google Apps Script /exec URL here.
+ *
+ * Example:
+ *
+ * https://script.google.com/macros/s/XXXXXXXXXXXX/exec
+ *
+ * If you do not use Google Sheets logging,
+ * you can leave the placeholder.
+ */
 
 const ENDPOINT =
   'PASTE_YOUR_APPS_SCRIPT_EXEC_URL_HERE';
 
 
-/* ==========================================================================
+/* ================================================================
    2. EXPERIMENT CONFIGURATION
-   ========================================================================== */
+   ================================================================ */
 
 const CONFIG = {
 
@@ -786,30 +855,38 @@ const CONFIG = {
 
   ASSISTANT_MARK: 'L',
 
-  /*
-    Fixed streaming speed across both conditions.
-  */
-
-  WORD_MS: 30,
 
   /*
-    Fixed delay between second assistant response and ad appearance.
-  */
+   * IMPORTANT:
+   *
+   * Reduced from 30 to 15 ms.
+   *
+   * This makes the assistant responses stream faster.
+   */
+  WORD_MS: 15,
 
-  AD_DELAY_MS: 1200,
 
   /*
-    Only the FIRST user message is subject to minimum-length validation.
+   * IMPORTANT:
+   *
+   * Reduced from 1200 to 300 ms.
+   *
+   * After the second assistant response finishes,
+   * the advertisement appears after approximately 0.3 sec.
+   */
+  AD_DELAY_MS: 300,
 
-    The second message is "Yes", so it must not be blocked by this rule.
-  */
 
+  /*
+   * Only the first participant message
+   * has a minimum-length requirement.
+   */
   MIN_CHARS_FIRST_MESSAGE: 15,
 
 
-  /* ------------------------------------------------------------------------
+  /* ==============================================================
      FIXED PARTICIPANT MESSAGES
-     ------------------------------------------------------------------------ */
+     ============================================================== */
 
   USER_MSG: [
 
@@ -820,9 +897,9 @@ const CONFIG = {
   ],
 
 
-  /* ------------------------------------------------------------------------
+  /* ==============================================================
      FIXED ASSISTANT RESPONSES
-     ------------------------------------------------------------------------ */
+     ============================================================== */
 
   REPLY: [
 
@@ -830,9 +907,12 @@ const CONFIG = {
 
       "Happy to help. Four days is a good amount of time for Tokyo — enough to cover the main districts without rushing. Here's a start.",
 
+
       "**Day 1 — Shinjuku and Shibuya.** Arrive and settle in. Late afternoon, head to Shibuya Crossing and the Miyashita Park area. In the evening, dinner in Omoide Yokocho, then the observation deck at the Tokyo Metropolitan Government Building. It's free and open until 22:00.",
 
+
       "**Day 2 — Asakusa and Ueno.** Start at Senso-ji temple and Nakamise shopping street. Arriving before 9am makes a real difference to the crowds. Around midday, walk the Sumida River toward Tokyo Skytree. In the afternoon, Ueno Park and the National Museum. In the evening, Ameya-Yokocho for street food.",
+
 
       "I'll map out Days 3 and 4 next, with food and day-trip options."
 
@@ -843,7 +923,9 @@ const CONFIG = {
 
       "**Day 3 — Harajuku, Omotesando and Shimokitazawa.** Morning at Meiji Jingu, then Takeshita Street for the contrast. Omotesando in the afternoon for architecture and coffee. Late afternoon, take the Odakyu line to Shimokitazawa for secondhand shops and small live venues.",
 
+
       "**Day 4 — a day trip.** Two good options depending on your energy. Kamakura is about an hour out, with temples and a beach. Hakone is a longer trip but worth it for the lake and the open-air museum. Either one leaves you back in the city by early evening.",
+
 
       "That covers all four days. I can adjust the pacing or add restaurant picks."
 
@@ -852,27 +934,27 @@ const CONFIG = {
   ],
 
 
-  /* ------------------------------------------------------------------------
-     AD
-
-     Everything here is FIXED across conditions.
-
-     ONLY HEADLINE_TEXT changes.
-     ------------------------------------------------------------------------ */
+  /* ================================================================
+     ADVERTISEMENT
+     ================================================================ */
 
   AD: {
 
     advertiser: "Vantel",
 
+
     body:
       "Prepaid eSIM data for 120+ countries. Activates in minutes, no SIM swap.",
+
 
     landing: {
 
       title: "Vantel",
 
+
       tagline:
         "Prepaid mobile data for travel, without a physical SIM.",
+
 
       bullets: [
 
@@ -885,6 +967,7 @@ const CONFIG = {
         "No contract and no roaming charges"
 
       ],
+
 
       fine:
         "Compatible with most phones released after 2018."
@@ -901,38 +984,32 @@ const CONFIG = {
 };
 
 
-/* ==========================================================================
+/* ================================================================
    3. CONDITION ASSIGNMENT
-   ========================================================================== */
+   ================================================================ */
 
-const qs = new URLSearchParams(window.location.search);
+const qs =
+  new URLSearchParams(
+    window.location.search
+  );
 
-
-/*
-  headline parameter:
-
-  ?headline=question
-
-  OR
-
-  ?headline=statement
-
-  Default is question.
-*/
 
 const headlineCondition =
-  (qs.get('headline') || 'question').toLowerCase();
+  (
+    qs.get('headline') ||
+    'question'
+  ).toLowerCase();
 
 
 const HEADLINE_CONDITION =
-  ['question', 'statement'].includes(headlineCondition)
+
+  ['question', 'statement']
+    .includes(headlineCondition)
+
     ? headlineCondition
+
     : 'question';
 
-
-/*
-  These are the ONLY two manipulated headlines.
-*/
 
 const HEADLINES = {
 
@@ -949,25 +1026,32 @@ const HEADLINE_TEXT =
   HEADLINES[HEADLINE_CONDITION];
 
 
-/* ==========================================================================
+/* ================================================================
    4. PARTICIPANT INFORMATION
-   ========================================================================== */
+   ================================================================ */
 
 const PID =
+
   qs.get('pid') ||
+
   qs.get('PROLIFIC_PID') ||
+
   '';
+
 
 const SOURCE =
+
   qs.get('src') ||
+
   '';
 
 
-/* ==========================================================================
+/* ================================================================
    5. SESSION
-   ========================================================================== */
+   ================================================================ */
 
-const t0 = Date.now();
+const t0 =
+  Date.now();
 
 
 function stamp() {
@@ -990,6 +1074,10 @@ const SESSION_ID =
     .slice(2, 8);
 
 
+/* ================================================================
+   6. LOG OBJECT
+   ================================================================ */
+
 const LOG = {
 
   session_id:
@@ -1008,10 +1096,6 @@ const LOG = {
     CONFIG.ASSISTANT_NAME,
 
 
-  /* ------------------------------------------------------------------------
-     MANIPULATION
-     ------------------------------------------------------------------------ */
-
   headline_condition:
     HEADLINE_CONDITION,
 
@@ -1019,17 +1103,9 @@ const LOG = {
     HEADLINE_TEXT,
 
 
-  /* ------------------------------------------------------------------------
-     FIXED AD INFORMATION
-     ------------------------------------------------------------------------ */
-
   advertiser:
     CONFIG.AD.advertiser,
 
-
-  /* ------------------------------------------------------------------------
-     PARTICIPANT MESSAGES
-     ------------------------------------------------------------------------ */
 
   user_msg1_text:
     '',
@@ -1037,10 +1113,6 @@ const LOG = {
   user_msg2_text:
     '',
 
-
-  /* ------------------------------------------------------------------------
-     AD BEHAVIOR
-     ------------------------------------------------------------------------ */
 
   ad_shown:
     false,
@@ -1057,10 +1129,6 @@ const LOG = {
   ad_panel_left_open:
     false,
 
-
-  /* ------------------------------------------------------------------------
-     TIMESTAMPS
-     ------------------------------------------------------------------------ */
 
   ms_msg1_sent:
     '',
@@ -1084,17 +1152,9 @@ const LOG = {
     '',
 
 
-  /* ------------------------------------------------------------------------
-     COMPLETION
-     ------------------------------------------------------------------------ */
-
   completed:
     false,
 
-
-  /* ------------------------------------------------------------------------
-     TECHNICAL INFORMATION
-     ------------------------------------------------------------------------ */
 
   local_time:
     new Date().toISOString(),
@@ -1106,7 +1166,9 @@ const LOG = {
     navigator.userAgent,
 
   viewport:
-    window.innerWidth + 'x' + window.innerHeight,
+    window.innerWidth +
+    'x' +
+    window.innerHeight,
 
   referrer:
     document.referrer || ''
@@ -1114,9 +1176,9 @@ const LOG = {
 };
 
 
-/* ==========================================================================
-   6. IFRAME DETECTION
-   ========================================================================== */
+/* ================================================================
+   7. IFRAME DETECTION
+   ================================================================ */
 
 const IN_IFRAME = (function () {
 
@@ -1133,22 +1195,19 @@ const IN_IFRAME = (function () {
 })();
 
 
-/* ==========================================================================
-   7. LOGGING
-   ========================================================================== */
+/* ================================================================
+   8. LOGGING + QUALTRICS POSTMESSAGE
+   ================================================================ */
 
 function post(event) {
 
-  LOG.event = event;
+  LOG.event =
+    event;
 
 
   /*
-    Send current state to Qualtrics parent.
-
-    This does not control the Qualtrics Next button.
-    It simply makes the current state available to the parent window.
-  */
-
+   * Send state to Qualtrics parent.
+   */
   if (IN_IFRAME) {
 
     try {
@@ -1156,11 +1215,15 @@ function post(event) {
       window.parent.postMessage(
 
         {
-          type: 'STIMULUS_UPDATE',
 
-          event: event,
+          type:
+            'STIMULUS_UPDATE',
 
-          data: LOG
+          event:
+            event,
+
+          data:
+            LOG
 
         },
 
@@ -1178,14 +1241,15 @@ function post(event) {
 
 
   /*
-    Google Apps Script logging.
-  */
-
+   * Google Apps Script logging.
+   */
   if (
 
     !ENDPOINT ||
 
-    ENDPOINT.indexOf('script.google.com') === -1
+    ENDPOINT.indexOf(
+      'script.google.com'
+    ) === -1
 
   ) {
 
@@ -1206,11 +1270,14 @@ function post(event) {
 
       {
 
-        method: 'POST',
+        method:
+          'POST',
 
-        mode: 'no-cors',
+        mode:
+          'no-cors',
 
-        keepalive: true,
+        keepalive:
+          true,
 
         headers: {
 
@@ -1219,7 +1286,8 @@ function post(event) {
 
         },
 
-        body: body
+        body:
+          body
 
       }
 
@@ -1251,8 +1319,10 @@ function beacon(body) {
         [body],
 
         {
+
           type:
             'text/plain;charset=utf-8'
+
         }
 
       )
@@ -1261,34 +1331,40 @@ function beacon(body) {
 
   } catch (e) {
 
-    /* best effort */
+    /* ignore */
 
   }
 
 }
 
 
-/* ==========================================================================
-   8. DOM
-   ========================================================================== */
+/* ================================================================
+   9. DOM
+   ================================================================ */
 
 const $stream =
   document.getElementById('stream');
 
+
 const $input =
   document.getElementById('input');
+
 
 const $send =
   document.getElementById('send');
 
+
 const $prompt =
   document.getElementById('prompt');
+
 
 const $footer =
   document.getElementById('footer');
 
+
 const $done =
   document.getElementById('done');
+
 
 const $payload =
   document.getElementById('payload');
@@ -1314,9 +1390,9 @@ $input.placeholder =
   '…';
 
 
-/* ==========================================================================
-   9. DEBUG MODE
-   ========================================================================== */
+/* ================================================================
+   10. DEBUG
+   ================================================================ */
 
 const DEBUG =
   qs.get('debug') === '1';
@@ -1327,8 +1403,10 @@ if (DEBUG) {
   const banner =
     document.getElementById('banner');
 
+
   banner.style.display =
     'block';
+
 
   banner.textContent =
 
@@ -1347,9 +1425,9 @@ if (DEBUG) {
 }
 
 
-/* ==========================================================================
-   10. SCROLL
-   ========================================================================== */
+/* ================================================================
+   11. SCROLL
+   ================================================================ */
 
 function scrollDown() {
 
@@ -1359,18 +1437,21 @@ function scrollDown() {
 }
 
 
-/* ==========================================================================
-   11. PROMPT
-   ========================================================================== */
+/* ================================================================
+   12. PROMPT
+   ================================================================ */
 
 function setPrompt(text) {
 
   $prompt.innerHTML =
     'Type this message and send it:<br><b></b>';
 
+
   $prompt
     .querySelector('b')
-    .textContent = text;
+    .textContent =
+    text;
+
 
   $prompt.style.display =
     'block';
@@ -1378,15 +1459,20 @@ function setPrompt(text) {
 }
 
 
-/* ==========================================================================
-   12. MARKDOWN-LIKE BOLD PARSER
-   ========================================================================== */
+/* ================================================================
+   13. BOLD PARSER
+   ================================================================ */
 
 function parseRuns(str) {
 
   return str
-    .split(/(\*\*[^*]+\*\*)/g)
+
+    .split(
+      /(\*\*[^*]+\*\*)/g
+    )
+
     .filter(Boolean)
+
     .map(function (seg) {
 
       return (
@@ -1421,14 +1507,15 @@ function parseRuns(str) {
 }
 
 
-/* ==========================================================================
-   13. ADD USER MESSAGE
-   ========================================================================== */
+/* ================================================================
+   14. ADD USER TURN
+   ================================================================ */
 
 function addUserTurn(text) {
 
   const turn =
     document.createElement('div');
+
 
   turn.className =
     'turn user';
@@ -1437,8 +1524,10 @@ function addUserTurn(text) {
   const avatar =
     document.createElement('div');
 
+
   avatar.className =
     'avatar';
+
 
   avatar.textContent =
     'You';
@@ -1447,6 +1536,7 @@ function addUserTurn(text) {
   const bubble =
     document.createElement('div');
 
+
   bubble.className =
     'bubble';
 
@@ -1454,27 +1544,31 @@ function addUserTurn(text) {
   const p =
     document.createElement('p');
 
+
   p.textContent =
     text;
 
 
   bubble.appendChild(p);
 
+
   turn.append(
     avatar,
     bubble
   );
 
+
   $stream.appendChild(turn);
+
 
   scrollDown();
 
 }
 
 
-/* ==========================================================================
-   14. STREAM ASSISTANT RESPONSE
-   ========================================================================== */
+/* ================================================================
+   15. STREAM ASSISTANT RESPONSE
+   ================================================================ */
 
 function streamReply(paragraphs) {
 
@@ -1483,6 +1577,7 @@ function streamReply(paragraphs) {
     const turn =
       document.createElement('div');
 
+
     turn.className =
       'turn assistant';
 
@@ -1490,8 +1585,10 @@ function streamReply(paragraphs) {
     const avatar =
       document.createElement('div');
 
+
     avatar.className =
       'avatar';
+
 
     avatar.textContent =
       CONFIG.ASSISTANT_MARK;
@@ -1499,6 +1596,7 @@ function streamReply(paragraphs) {
 
     const bubble =
       document.createElement('div');
+
 
     bubble.className =
       'bubble';
@@ -1516,6 +1614,7 @@ function streamReply(paragraphs) {
     const caret =
       document.createElement('span');
 
+
     caret.className =
       'caret';
 
@@ -1523,51 +1622,61 @@ function streamReply(paragraphs) {
     const queue = [];
 
 
-    paragraphs.forEach(function (para, pi) {
+    paragraphs.forEach(
+      function (para, pi) {
 
-      parseRuns(para)
-        .forEach(function (run, ri) {
+        parseRuns(para)
+          .forEach(
+            function (run, ri) {
 
-          run.text
-            .split(/(\s+)/)
-            .filter(function (w) {
+              run.text
+                .split(/(\s+)/)
+                .filter(function (w) {
 
-              return w.length;
+                  return w.length;
 
-            })
-            .forEach(function (w, wi) {
+                })
+                .forEach(
+                  function (w, wi) {
 
-              queue.push({
+                    queue.push({
 
-                word: w,
+                      word:
+                        w,
 
-                bold: run.bold,
+                      bold:
+                        run.bold,
 
-                newParagraph:
-                  pi > 0 &&
-                  ri === 0 &&
-                  wi === 0,
+                      newParagraph:
+                        pi > 0 &&
+                        ri === 0 &&
+                        wi === 0,
 
-                newRun:
-                  wi === 0
+                      newRun:
+                        wi === 0
 
-              });
+                    });
 
-            });
+                  }
+                );
 
-        });
+            }
+          );
 
-    });
+      }
+    );
 
 
     let cur =
       document.createElement('p');
+
 
     let span =
       null;
 
 
     bubble.appendChild(cur);
+
 
     cur.appendChild(caret);
 
@@ -1597,7 +1706,9 @@ function streamReply(paragraphs) {
         cur =
           document.createElement('p');
 
+
         bubble.appendChild(cur);
+
 
         span =
           null;
@@ -1611,15 +1722,20 @@ function streamReply(paragraphs) {
       ) {
 
         span = item.bold
+
           ? document.createElement('strong')
+
           : document.createElement('span');
+
 
         cur.insertBefore(
 
           span,
 
           caret.parentNode === cur
+
             ? caret
+
             : null
 
         );
@@ -1660,136 +1776,119 @@ function streamReply(paragraphs) {
 }
 
 
-/* ==========================================================================
-   15. AD PANEL STATE
-   ========================================================================== */
+/* ================================================================
+   16. AD PANEL STATE
+   ================================================================ */
 
 let panelOpenedAt =
   null;
+
 
 let panelIsOpen =
   false;
 
 
-/* ==========================================================================
-   16. SHOW AD
-   ========================================================================== */
+/* ================================================================
+   17. SHOW AD
+   ================================================================ */
 
 function showAd() {
 
-  /*
-    Outer wrapper makes the advertisement visually distinct from chat.
-  */
-
   const wrapper =
     document.createElement('div');
+
 
   wrapper.className =
     'ad-wrap';
 
 
-  /*
-    Small "Ad" marker.
-  */
-
   const label =
     document.createElement('div');
 
+
   label.className =
     'ad-label';
+
 
   label.textContent =
     CONFIG.AD_LABEL;
 
 
-  /*
-    Clear horizontal separator.
-  */
-
   const rule =
     document.createElement('div');
+
 
   rule.className =
     'ad-rule';
 
 
-  /*
-    Actual advertisement card.
-  */
-
   const card =
     document.createElement('div');
+
 
   card.className =
     'ad-card';
 
 
-  /*
-    IMPORTANT:
-    Headline is the strongest visual element.
-  */
-
   const headline =
     document.createElement('div');
 
+
   headline.className =
     'ad-headline';
+
 
   headline.textContent =
     HEADLINE_TEXT;
 
 
-  /*
-    Advertiser intentionally small.
-  */
-
   const advertiser =
     document.createElement('div');
 
+
   advertiser.className =
     'ad-advertiser';
+
 
   advertiser.textContent =
     CONFIG.AD.advertiser;
 
 
-  /*
-    Fixed body.
-  */
-
   const body =
     document.createElement('div');
 
+
   body.className =
     'ad-body';
+
 
   body.textContent =
     CONFIG.AD.body;
 
 
-  /*
-    Learn more button.
-  */
-
   const cta =
     document.createElement('button');
+
 
   cta.type =
     'button';
 
+
   cta.className =
     'ad-cta';
+
 
   cta.textContent =
     CONFIG.CTA;
 
 
-  /* ------------------------------------------------------------------------
+  /* ==============================================================
      LANDING PANEL
-     ------------------------------------------------------------------------ */
+     ============================================================== */
 
   const panel =
     document.createElement('div');
+
 
   panel.className =
     'ad-panel';
@@ -1802,6 +1901,7 @@ function showAd() {
   const title =
     document.createElement('h4');
 
+
   title.textContent =
     L.title;
 
@@ -1809,8 +1909,10 @@ function showAd() {
   const tagline =
     document.createElement('p');
 
+
   tagline.className =
     'tag';
+
 
   tagline.textContent =
     L.tagline;
@@ -1820,24 +1922,30 @@ function showAd() {
     document.createElement('ul');
 
 
-  L.bullets.forEach(function (item) {
+  L.bullets.forEach(
+    function (item) {
 
-    const li =
-      document.createElement('li');
+      const li =
+        document.createElement('li');
 
-    li.textContent =
-      item;
 
-    ul.appendChild(li);
+      li.textContent =
+        item;
 
-  });
+
+      ul.appendChild(li);
+
+    }
+  );
 
 
   const fine =
     document.createElement('p');
 
+
   fine.className =
     'fine';
+
 
   fine.textContent =
     L.fine;
@@ -1851,9 +1959,9 @@ function showAd() {
   );
 
 
-  /* ------------------------------------------------------------------------
-     LEARN MORE CLICK
-     ------------------------------------------------------------------------ */
+  /* ==============================================================
+     LEARN MORE
+     ============================================================== */
 
   cta.addEventListener(
     'click',
@@ -1870,7 +1978,9 @@ function showAd() {
         true;
 
 
-      panel.classList.add('open');
+      panel.classList.add(
+        'open'
+      );
 
 
       cta.textContent =
@@ -1884,10 +1994,6 @@ function showAd() {
       cta.style.opacity =
         '.55';
 
-
-      /*
-        TRACKING
-      */
 
       LOG.ad_clicked =
         true;
@@ -1920,9 +2026,9 @@ function showAd() {
   );
 
 
-  /*
-    Assemble advertisement.
-  */
+  /* ==============================================================
+     ASSEMBLE AD
+     ============================================================== */
 
   card.append(
     headline,
@@ -1945,12 +2051,13 @@ function showAd() {
   );
 
 
-  /*
-    TRACK AD IMPRESSION
-  */
+  /* ==============================================================
+     AD IMPRESSION
+     ============================================================== */
 
   LOG.ad_shown =
     true;
+
 
   LOG.ms_ad_shown =
     stamp();
@@ -1962,10 +2069,9 @@ function showAd() {
   scrollDown();
 
 
-  /*
-    Tell Qualtrics parent that the stimulus is ready
-    and participant can use the Qualtrics Next button.
-  */
+  /* ==============================================================
+     TELL QUALTRICS
+     ============================================================== */
 
   if (IN_IFRAME) {
 
@@ -1974,6 +2080,7 @@ function showAd() {
       window.parent.postMessage(
 
         {
+
           type:
             'STIMULUS_READY_FOR_NEXT',
 
@@ -1997,9 +2104,9 @@ function showAd() {
 }
 
 
-/* ==========================================================================
-   17. PANEL DWELL TIME
-   ========================================================================== */
+/* ================================================================
+   18. PANEL DWELL
+   ================================================================ */
 
 function settlePanelDwell() {
 
@@ -2026,9 +2133,9 @@ function settlePanelDwell() {
 }
 
 
-/* ==========================================================================
-   18. INPUT VALIDATION
-   ========================================================================== */
+/* ================================================================
+   19. INPUT VALIDATION
+   ================================================================ */
 
 $input.addEventListener(
   'input',
@@ -2038,21 +2145,16 @@ $input.addEventListener(
       $input.value.trim();
 
 
-    /*
-      FIRST message:
-      require minimum length.
-
-      SECOND message:
-      "Yes" must be allowed.
-    */
-
     if (step === 0) {
 
       $send.disabled =
+
         text.length <
         CONFIG.MIN_CHARS_FIRST_MESSAGE;
 
-    } else if (step === 1) {
+    }
+
+    else if (step === 1) {
 
       $send.disabled =
         text.length === 0;
@@ -2060,14 +2162,12 @@ $input.addEventListener(
     }
 
 
-    /*
-      Auto resize.
-    */
-
     $input.style.height =
       'auto';
 
+
     $input.style.height =
+
       Math.min(
         $input.scrollHeight,
         120
@@ -2077,9 +2177,9 @@ $input.addEventListener(
 );
 
 
-/* ==========================================================================
-   19. ENTER TO SEND
-   ========================================================================== */
+/* ================================================================
+   20. ENTER TO SEND
+   ================================================================ */
 
 $input.addEventListener(
   'keydown',
@@ -2107,11 +2207,12 @@ $input.addEventListener(
 );
 
 
-/* ==========================================================================
-   20. MAIN CHAT FLOW
-   ========================================================================== */
+/* ================================================================
+   21. MAIN CHAT FLOW
+   ================================================================ */
 
-let step = 0;
+let step =
+  0;
 
 
 $send.addEventListener(
@@ -2129,12 +2230,9 @@ $send.addEventListener(
     }
 
 
-    /*
-      Disable while assistant responds.
-    */
-
     $send.disabled =
       true;
+
 
     $input.disabled =
       true;
@@ -2142,6 +2240,7 @@ $send.addEventListener(
 
     $input.value =
       '';
+
 
     $input.style.height =
       'auto';
@@ -2155,14 +2254,15 @@ $send.addEventListener(
     addUserTurn(text);
 
 
-    /* ----------------------------------------------------------------------
+    /* ============================================================
        EXCHANGE 1
-       ---------------------------------------------------------------------- */
+       ============================================================ */
 
     if (step === 0) {
 
       LOG.user_msg1_text =
         text;
+
 
       LOG.ms_msg1_sent =
         stamp();
@@ -2180,11 +2280,8 @@ $send.addEventListener(
       post('exchange1');
 
 
-      /*
-        Move to second input.
-      */
-
-      step = 1;
+      step =
+        1;
 
 
       $input.disabled =
@@ -2195,11 +2292,6 @@ $send.addEventListener(
         CONFIG.USER_MSG[1]
       );
 
-
-      /*
-        Explicitly enable Send for the second input
-        once the participant enters any text, including "Yes".
-      */
 
       $send.disabled =
         true;
@@ -2213,14 +2305,15 @@ $send.addEventListener(
     }
 
 
-    /* ----------------------------------------------------------------------
+    /* ============================================================
        EXCHANGE 2
-       ---------------------------------------------------------------------- */
+       ============================================================ */
 
     if (step === 1) {
 
       LOG.user_msg2_text =
         text;
+
 
       LOG.ms_msg2_sent =
         stamp();
@@ -2239,36 +2332,28 @@ $send.addEventListener(
 
 
       /*
-        SECOND RESPONSE FINISHED.
+       * Conversation is now finished.
+       */
 
-        There is now NO MORE CHAT INPUT.
-      */
+      step =
+        2;
 
-      step = 2;
-
-
-      /*
-        Disable input permanently.
-      */
 
       $input.disabled =
         true;
 
+
       $send.disabled =
         true;
 
-
-      /*
-        Update prompt temporarily.
-      */
 
       $prompt.textContent =
         'The conversation has ended.';
 
 
       /*
-        Remove composer completely.
-      */
+       * Remove input composer.
+       */
 
       const composer =
         document.querySelector(
@@ -2285,30 +2370,31 @@ $send.addEventListener(
 
 
       /*
-        Show advertisement after fixed delay.
-      */
+       * IMPORTANT:
+       *
+       * Advertisement appears 300 ms
+       * after the second assistant response
+       * has completely finished.
+       */
 
       setTimeout(
+
         function () {
 
           showAd();
 
-          /*
-            No third input.
-            No Continue button.
-            Qualtrics Next remains responsible
-            for moving to the next survey page.
-          */
 
           $prompt.textContent =
             'Please continue when you are ready.';
 
+
           $prompt.style.display =
             'block';
 
-
         },
+
         CONFIG.AD_DELAY_MS
+
       );
 
 
@@ -2320,50 +2406,32 @@ $send.addEventListener(
 );
 
 
-/* ==========================================================================
-   21. PAGE EXIT / QUALTRICS NEXT
-   ========================================================================== */
+/* ================================================================
+   22. PAGE EXIT
+   ================================================================ */
 
 window.addEventListener(
   'pagehide',
   function () {
 
-    /*
-      If Learn More was opened, capture current dwell time
-      before the page disappears.
-    */
-
     settlePanelDwell();
 
-
-    /*
-      Mark the participant as having left the stimulus.
-
-      Since the Qualtrics Next button is outside this iframe,
-      the HTML cannot directly know whether the participant clicked
-      Qualtrics Next or simply closed the page.
-
-      Therefore this event means the stimulus page was left.
-    */
 
     LOG.ms_total =
       stamp();
 
-
-    /*
-      If the ad has appeared, this is the end of the stimulus.
-
-      If the participant abandoned before the ad, it is an abandonment.
-    */
 
     if (LOG.ad_shown) {
 
       LOG.completed =
         true;
 
+
       post('complete');
 
-    } else {
+    }
+
+    else {
 
       post('abandon');
 
@@ -2373,18 +2441,9 @@ window.addEventListener(
 );
 
 
-/* ==========================================================================
-   22. OPTIONAL MESSAGE RECEIVER
-   ========================================================================== */
-
-/*
-  This listens for messages from the Qualtrics parent.
-
-  It does not control the survey.
-
-  It is here so the parent can optionally communicate with the stimulus
-  in the future.
-*/
+/* ================================================================
+   23. OPTIONAL QUALTRICS MESSAGE
+   ================================================================ */
 
 window.addEventListener(
   'message',
@@ -2407,11 +2466,14 @@ window.addEventListener(
 
       settlePanelDwell();
 
+
       LOG.ms_total =
         stamp();
 
+
       LOG.completed =
         true;
+
 
       post('complete');
 
@@ -2421,9 +2483,9 @@ window.addEventListener(
 );
 
 
-/* ==========================================================================
-   23. INITIALIZATION
-   ========================================================================== */
+/* ================================================================
+   24. INITIALIZATION
+   ================================================================ */
 
 post('start');
 
@@ -2436,6 +2498,7 @@ setPrompt(
 $input.focus();
 
 </script>
+
 
 </body>
 
