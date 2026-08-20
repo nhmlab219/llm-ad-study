@@ -172,7 +172,7 @@ const CONFIG = {
      interrogative form anywhere in the question condition.                  */
   USER_MSG: [
     "I'm going to Tokyo for four days next month. I'd like help putting together an itinerary.",
-    "Yes, please do Days 3 and 4."
+    "Yes"
   ],
 
   /* ---- Assistant replies -------------------------------------------------
@@ -332,8 +332,6 @@ const LOG = {
   ms_msg2_sent: '', ms_reply2_done: '',
   ms_ad_shown: '',
   ms_first_ad_click: '',
-  ms_msg3_sent: '', ms_msg3_after_ad: '',
-  ms_reply3_done: '', ms_total: '',
 
   completed: false,
   local_time: new Date().toISOString(),
@@ -570,27 +568,30 @@ $send.addEventListener('click', async () => {
     step = 1; $input.disabled = false; setPrompt(CONFIG.USER_MSG[1]); $input.focus();
 
   } else if (step === 1) {
-    LOG.user_msg2_text = text; LOG.ms_msg2_sent = stamp();
-    await streamReply(CONFIG.REPLY[1]);
-    LOG.ms_reply2_done = stamp();
-    /* ---- ad appears here, after two full exchanges ---- */
-    setTimeout(() => {
-      showAd();
-      step = 2; $input.disabled = false; setPrompt(CONFIG.USER_MSG[2]); $input.focus();
-    }, CONFIG.AD_DELAY_MS);
+  LOG.user_msg2_text = text;
+  LOG.ms_msg2_sent = stamp();
 
-  } else if (step === 2) {
-    LOG.user_msg3_text = text; LOG.ms_msg3_sent = stamp();
-    LOG.ms_msg3_after_ad = LOG.ms_msg3_sent - LOG.ms_ad_shown;
-    await streamReply(CONFIG.REPLY[2]);
-    LOG.ms_reply3_done = stamp();
-    step = 3;
-    $prompt.style.display = 'none';
+  await streamReply(CONFIG.REPLY[1]);
+  LOG.ms_reply2_done = stamp();
+
+  setTimeout(() => {
+    showAd();
+
+    // 광고 이후에는 세 번째 메시지를 입력하지 않음
+    step = 2;
+
+    $prompt.textContent = 'Please continue when you are ready.';
+    $prompt.style.display = 'block';
+
+    // 입력창과 Send 버튼 숨김
     document.querySelector('.composer').style.display = 'none';
+
+    // Continue 버튼 표시
     $continue.style.display = 'block';
+
     scrollDown();
-  }
-});
+  }, CONFIG.AD_DELAY_MS);
+};
 
 $continue.addEventListener('click', () => {
   settlePanelDwell();
