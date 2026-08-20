@@ -1,641 +1,2442 @@
 <!DOCTYPE html>
 <!--
-  ============================================================================
-  LLM IN-CONVERSATION AD STIMULUS  v2
-  Generic assistant labelled "LLM" · Google Apps Script data collection
-  ============================================================================
+===============================================================================
+LLM IN-CONVERSATION AD STIMULUS
+Qualtrics Embed Version
 
-  URL PARAMETERS
-    ?headline=question|statement     required in practice; default = question
-    &align=high|moderate|low         default = moderate
-    &pair=1|2|3|4                    default = random (logged)
-    &pid=<participant id>            e.g. ${PROLIFIC_PID}
-    &src=<source label>              e.g. prolific / mturk / pilot
-    &next=<url>                      where to send the participant afterwards.
-                                     {SESSION_ID} {PID} {CODE} {HEADLINE}
-                                     {ALIGN} {PAIR} {BRAND} are substituted.
-    &debug=1                         condition banner + raw payload display
+MANIPULATION
+Question:
+  Could you use an eSIM for travel?
 
-  EXAMPLE
-    chat_stimulus.html?headline=question&align=moderate&pid=PROLIFIC_ID
-      &next=https%3A%2F%2Fdocs.google.com%2Fforms%2Fd%2Fe%2FFORM_ID%2Fviewform
-            %3Fusp%3Dpp_url%26entry.111111%3D{SESSION_ID}%26entry.222222%3D{PID}
+Statement:
+  You could use an eSIM for travel?
 
-  DATA
-    Set ENDPOINT below to your Apps Script web-app /exec URL.
-    Payloads are posted at five checkpoints: start, exchange1, ad_shown,
-    ad_open, ad_close, complete. Each payload carries the full current state,
-    so the sessions sheet is always up to date even if a participant drops out.
+IMPORTANT:
+- Only the ad headline varies between conditions.
+- There are exactly TWO participant inputs.
+- The second input is "Yes".
+- After the second assistant response, the ad appears.
+- There is NO third participant input.
+- There is NO Continue button inside this HTML.
+- Qualtrics' own Next button is used to proceed.
 
-  ONLY THE AD HEADLINE VARIES BETWEEN CONDITIONS.
-  There are no question marks anywhere else in the entire session —
-  not in the assistant's turns, not in the participant's messages, not in the
-  ad body or landing panel. In the statement condition the session contains
-  zero question marks in total.
-  ============================================================================
+URL PARAMETERS
+
+  ?headline=question
+  ?headline=statement
+
+Optional:
+
+  &pid=<participant id>
+  &src=<source label>
+
+Example:
+
+  chat_stimulus.html?headline=question&pid=PROLIFIC_ID
+
+===============================================================================
 -->
+
 <html lang="en">
+
 <head>
+
 <meta charset="utf-8">
+
 <meta name="viewport" content="width=device-width, initial-scale=1">
+
 <title>LLM</title>
+
 <style>
-  :root{
-    --bg:#fff; --panel:#f7f7f8; --line:#e5e5e7; --text:#1f2023;
-    --muted:#6e6e78; --accent:#2f5d8a; --user:#eef0f4;
-  }
-  *{box-sizing:border-box}
-  html,body{height:100%;margin:0}
-  body{
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-    background:var(--panel);color:var(--text);font-size:15px;line-height:1.6;
-    display:flex;align-items:center;justify-content:center;padding:16px;
-  }
-  #app{
-    width:100%;max-width:720px;height:min(94vh,880px);background:var(--bg);
-    border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;
-    overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.06);
-  }
-  header{padding:12px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;flex:0 0 auto}
-  .mark{width:26px;height:26px;border-radius:7px;background:var(--accent);display:flex;
-        align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:13px}
-  header h1{font-size:15px;margin:0;font-weight:600;letter-spacing:.01em}
-  #banner{display:none;background:#fff8e1;border-bottom:1px solid #f0e2a8;padding:6px 18px;
-          font-size:12px;color:#7a6410;font-family:ui-monospace,Menlo,monospace}
-  #stream{flex:1 1 auto;overflow-y:auto;padding:22px 18px 8px}
-  .turn{margin:0 0 22px;display:flex;gap:12px;align-items:flex-start}
-  .turn .avatar{flex:0 0 26px;width:26px;height:26px;border-radius:7px;font-size:12px;
-                display:flex;align-items:center;justify-content:center;font-weight:700;margin-top:1px}
-  .turn.assistant .avatar{background:var(--accent);color:#fff}
-  .turn.user .avatar{background:#d4d7de;color:#4a4d55;font-size:9px;font-weight:600}
-  .bubble{flex:1 1 auto;min-width:0}
-  .turn.user .bubble{background:var(--user);border-radius:12px;padding:9px 13px;display:inline-block;max-width:100%}
-  .bubble p{margin:0 0 12px}
-  .bubble p:last-child{margin-bottom:0}
-  .caret{display:inline-block;width:7px;height:15px;background:var(--text);vertical-align:-2px;
-         margin-left:2px;animation:blink 1s steps(2) infinite}
-  @keyframes blink{0%,50%{opacity:1}51%,100%{opacity:0}}
 
-  /* ---------------- AD CARD : only .ad-headline varies ---------------- */
-  .ad{margin:0 0 22px 38px;border:1px solid var(--line);border-radius:12px;padding:14px 16px;
-      background:#fcfcfd;animation:fade .35s ease-out}
-  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
-  .ad-label{font-size:11px;color:#9a9aa4;letter-spacing:.02em;margin-bottom:7px}
-  .ad-headline{font-size:15.5px;font-weight:600;margin:0 0 6px;line-height:1.4}
-  .ad-body{font-size:14px;color:#55555f;margin:0 0 12px}
-  .ad-body b{color:var(--text);font-weight:600}
-  .ad-cta{font:inherit;font-size:13.5px;padding:6px 14px;border:1px solid var(--line);
-          border-radius:8px;background:#fff;color:var(--text);cursor:pointer}
-  .ad-cta:hover{background:var(--panel)}
-  .ad-panel{display:none;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
-  .ad-panel.open{display:block;animation:fade .25s ease-out}
-  .ad-panel h4{margin:0 0 3px;font-size:14.5px}
-  .ad-panel .tag{margin:0 0 11px;font-size:13px;color:var(--muted)}
-  .ad-panel ul{margin:0 0 11px;padding-left:18px;font-size:13.5px;color:#3f4046}
-  .ad-panel li{margin-bottom:5px}
-  .ad-panel .fine{font-size:11.5px;color:#9a9aa4;margin:0 0 12px}
-  .ad-close{font:inherit;font-size:13px;padding:5px 12px;border:1px solid var(--line);
-            border-radius:8px;background:#fff;color:var(--muted);cursor:pointer}
-  /* -------------------------------------------------------------------- */
+/* ==========================================================================
+   BASE
+   ========================================================================== */
 
-  footer{flex:0 0 auto;border-top:1px solid var(--line);padding:12px 18px 16px;background:#fff}
-  #prompt{font-size:13px;color:var(--muted);margin:0 0 9px;padding:9px 12px;background:var(--panel);
-          border-radius:8px;border:1px dashed var(--line)}
-  #prompt b{color:var(--text);font-weight:600}
-  .composer{display:flex;gap:9px;align-items:flex-end}
-  #input{flex:1 1 auto;font:inherit;resize:none;padding:11px 13px;border:1px solid var(--line);
-         border-radius:10px;min-height:44px;max-height:120px;outline:none;background:#fff}
-  #input:focus{border-color:#c3c3cb}
-  #input:disabled{background:var(--panel);color:var(--muted)}
-  #send,#continue{font:inherit;font-weight:600;font-size:14px;padding:11px 18px;border:0;
-                  border-radius:10px;background:var(--accent);color:#fff;cursor:pointer}
-  #send:disabled{background:#c9cdd2;cursor:not-allowed}
-  #continue{display:none;width:100%;margin-top:2px}
-  #done{display:none;padding:44px 24px;text-align:center;overflow-y:auto}
-  #done h2{font-size:17px;margin:0 0 8px}
-  #done p{color:var(--muted);margin:0 0 6px}
-  #code{font-family:ui-monospace,Menlo,monospace;font-size:18px;font-weight:700;
-        letter-spacing:.06em;margin:14px 0 4px}
-  #payload{display:none;width:100%;height:200px;margin-top:16px;font-family:ui-monospace,Menlo,monospace;
-           font-size:11px;padding:9px;border:1px solid var(--line);border-radius:8px}
+:root {
+  --bg: #ffffff;
+  --panel: #f7f7f8;
+  --line: #e5e5e7;
+  --text: #1f2023;
+  --muted: #6e6e78;
+  --accent: #2f5d8a;
+  --user: #eef0f4;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100%;
+}
+
+body {
+  font-family:
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Roboto,
+    Helvetica,
+    Arial,
+    sans-serif;
+
+  background: var(--panel);
+  color: var(--text);
+
+  font-size: 15px;
+  line-height: 1.6;
+
+  padding: 16px;
+}
+
+
+/* ==========================================================================
+   APP CONTAINER
+   ========================================================================== */
+
+#app {
+  width: 100%;
+  max-width: 720px;
+
+  height: min(94vh, 880px);
+
+  margin: 0 auto;
+
+  background: var(--bg);
+
+  border: 1px solid var(--line);
+  border-radius: 14px;
+
+  display: flex;
+  flex-direction: column;
+
+  overflow: hidden;
+
+  box-shadow:
+    0 1px 3px rgba(0,0,0,.06);
+}
+
+
+/* ==========================================================================
+   HEADER
+   ========================================================================== */
+
+header {
+  padding: 12px 18px;
+
+  border-bottom: 1px solid var(--line);
+
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  flex: 0 0 auto;
+}
+
+.mark {
+  width: 26px;
+  height: 26px;
+
+  border-radius: 7px;
+
+  background: var(--accent);
+  color: #fff;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  font-weight: 700;
+  font-size: 13px;
+}
+
+header h1 {
+  font-size: 15px;
+  margin: 0;
+  font-weight: 600;
+  letter-spacing: .01em;
+}
+
+
+/* ==========================================================================
+   DEBUG BANNER
+   ========================================================================== */
+
+#banner {
+  display: none;
+
+  background: #fff8e1;
+
+  border-bottom: 1px solid #f0e2a8;
+
+  padding: 6px 18px;
+
+  font-size: 12px;
+
+  color: #7a6410;
+
+  font-family:
+    ui-monospace,
+    Menlo,
+    monospace;
+}
+
+
+/* ==========================================================================
+   CHAT STREAM
+   ========================================================================== */
+
+#stream {
+  flex: 1 1 auto;
+
+  overflow-y: auto;
+
+  padding: 22px 18px 8px;
+}
+
+
+/* ==========================================================================
+   CHAT TURN
+   ========================================================================== */
+
+.turn {
+  margin: 0 0 22px;
+
+  display: flex;
+
+  gap: 12px;
+
+  align-items: flex-start;
+}
+
+.turn .avatar {
+  flex: 0 0 26px;
+
+  width: 26px;
+  height: 26px;
+
+  border-radius: 7px;
+
+  font-size: 12px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  font-weight: 700;
+
+  margin-top: 1px;
+}
+
+.turn.assistant .avatar {
+  background: var(--accent);
+  color: #fff;
+}
+
+.turn.user .avatar {
+  background: #d4d7de;
+  color: #4a4d55;
+
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.bubble {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.turn.user .bubble {
+  background: var(--user);
+
+  border-radius: 12px;
+
+  padding: 9px 13px;
+
+  display: inline-block;
+
+  max-width: 100%;
+}
+
+.bubble p {
+  margin: 0 0 12px;
+}
+
+.bubble p:last-child {
+  margin-bottom: 0;
+}
+
+
+/* ==========================================================================
+   STREAMING CARET
+   ========================================================================== */
+
+.caret {
+  display: inline-block;
+
+  width: 7px;
+  height: 15px;
+
+  background: var(--text);
+
+  vertical-align: -2px;
+
+  margin-left: 2px;
+
+  animation: blink 1s steps(2) infinite;
+}
+
+@keyframes blink {
+
+  0%,
+  50% {
+    opacity: 1;
+  }
+
+  51%,
+  100% {
+    opacity: 0;
+  }
+
+}
+
+
+/* ==========================================================================
+   AD SEPARATOR
+   ========================================================================== */
+
+.ad-wrap {
+
+  margin: 4px 0 26px 38px;
+
+  animation: fade .35s ease-out;
+}
+
+.ad-label {
+
+  font-size: 10px;
+
+  color: #8b8b94;
+
+  letter-spacing: .08em;
+
+  text-transform: uppercase;
+
+  margin-bottom: 6px;
+
+  font-weight: 600;
+}
+
+
+/*
+  Strong horizontal separation between conversation and advertisement.
+*/
+
+.ad-rule {
+
+  width: 100%;
+
+  height: 1px;
+
+  background: #d9d9dd;
+
+  margin-bottom: 12px;
+}
+
+
+/* ==========================================================================
+   AD CARD
+   ========================================================================== */
+
+.ad-card {
+
+  border: 1px solid var(--line);
+
+  border-radius: 12px;
+
+  padding: 15px 16px 16px;
+
+  background: #fcfcfd;
+}
+
+
+/*
+  Headline is intentionally the visually strongest element.
+*/
+
+.ad-headline {
+
+  font-size: 17px;
+
+  line-height: 1.38;
+
+  font-weight: 700;
+
+  color: #17181b;
+
+  margin: 0 0 9px;
+}
+
+
+/*
+  Advertiser is intentionally small.
+*/
+
+.ad-advertiser {
+
+  font-size: 10.5px;
+
+  color: #8e8e97;
+
+  margin-bottom: 8px;
+
+  letter-spacing: .01em;
+}
+
+
+/*
+  Body remains visually secondary to headline.
+*/
+
+.ad-body {
+
+  font-size: 13.5px;
+
+  line-height: 1.5;
+
+  color: #5c5c65;
+
+  margin: 0 0 13px;
+}
+
+
+/* ==========================================================================
+   LEARN MORE BUTTON
+   ========================================================================== */
+
+.ad-cta {
+
+  font: inherit;
+
+  font-size: 13px;
+
+  padding: 6px 13px;
+
+  border: 1px solid #d7d7dc;
+
+  border-radius: 8px;
+
+  background: #fff;
+
+  color: #292a2e;
+
+  cursor: pointer;
+}
+
+.ad-cta:hover {
+  background: var(--panel);
+}
+
+.ad-cta:disabled {
+  cursor: default;
+}
+
+
+/* ==========================================================================
+   AD LANDING PANEL
+   ========================================================================== */
+
+.ad-panel {
+
+  display: none;
+
+  margin-top: 14px;
+
+  padding-top: 14px;
+
+  border-top: 1px solid var(--line);
+}
+
+.ad-panel.open {
+
+  display: block;
+
+  animation: fade .25s ease-out;
+}
+
+.ad-panel h4 {
+
+  margin: 0 0 3px;
+
+  font-size: 14.5px;
+}
+
+.ad-panel .tag {
+
+  margin: 0 0 11px;
+
+  font-size: 13px;
+
+  color: var(--muted);
+}
+
+.ad-panel ul {
+
+  margin: 0 0 11px;
+
+  padding-left: 18px;
+
+  font-size: 13.5px;
+
+  color: #3f4046;
+}
+
+.ad-panel li {
+
+  margin-bottom: 5px;
+}
+
+.ad-panel .fine {
+
+  font-size: 11.5px;
+
+  color: #9a9aa4;
+
+  margin: 0;
+}
+
+
+/* ==========================================================================
+   FADE
+   ========================================================================== */
+
+@keyframes fade {
+
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+
+}
+
+
+/* ==========================================================================
+   FOOTER / INPUT
+   ========================================================================== */
+
+footer {
+
+  flex: 0 0 auto;
+
+  border-top: 1px solid var(--line);
+
+  padding: 12px 18px 16px;
+
+  background: #fff;
+}
+
+#prompt {
+
+  font-size: 13px;
+
+  color: var(--muted);
+
+  margin: 0 0 9px;
+
+  padding: 9px 12px;
+
+  background: var(--panel);
+
+  border-radius: 8px;
+
+  border: 1px dashed var(--line);
+}
+
+#prompt b {
+
+  color: var(--text);
+
+  font-weight: 600;
+}
+
+.composer {
+
+  display: flex;
+
+  gap: 9px;
+
+  align-items: flex-end;
+}
+
+#input {
+
+  flex: 1 1 auto;
+
+  font: inherit;
+
+  resize: none;
+
+  padding: 11px 13px;
+
+  border: 1px solid var(--line);
+
+  border-radius: 10px;
+
+  min-height: 44px;
+
+  max-height: 120px;
+
+  outline: none;
+
+  background: #fff;
+}
+
+#input:focus {
+
+  border-color: #c3c3cb;
+}
+
+#input:disabled {
+
+  background: var(--panel);
+
+  color: var(--muted);
+}
+
+#send {
+
+  font: inherit;
+
+  font-weight: 600;
+
+  font-size: 14px;
+
+  padding: 11px 18px;
+
+  border: 0;
+
+  border-radius: 10px;
+
+  background: var(--accent);
+
+  color: #fff;
+
+  cursor: pointer;
+}
+
+#send:disabled {
+
+  background: #c9cdd2;
+
+  cursor: not-allowed;
+}
+
+
+/* ==========================================================================
+   HIDDEN COMPLETION STATE
+   ========================================================================== */
+
+#done {
+
+  display: none;
+
+  padding: 44px 24px;
+
+  text-align: center;
+
+  overflow-y: auto;
+}
+
+#done h2 {
+
+  font-size: 17px;
+
+  margin: 0 0 8px;
+}
+
+#done p {
+
+  color: var(--muted);
+
+  margin: 0 0 6px;
+}
+
+#payload {
+
+  display: none;
+
+  width: 100%;
+
+  height: 200px;
+
+  margin-top: 16px;
+
+  font-family:
+    ui-monospace,
+    Menlo,
+    monospace;
+
+  font-size: 11px;
+
+  padding: 9px;
+
+  border: 1px solid var(--line);
+
+  border-radius: 8px;
+}
+
 </style>
+
 </head>
+
+
 <body>
+
 <div id="app">
-  <header><div class="mark" id="mark">L</div><h1 id="brandname">LLM</h1></header>
+
+  <header>
+
+    <div class="mark" id="mark">L</div>
+
+    <h1 id="brandname">LLM</h1>
+
+  </header>
+
+
   <div id="banner"></div>
+
+
   <div id="stream"></div>
+
+
   <div id="done">
-    <h2>Thanks — that part is finished.</h2>
-    <p id="doneMsg">Please continue to the next page.</p>
-    <div id="code"></div>
+
+    <h2>Thank you.</h2>
+
+    <p>The task is complete.</p>
+
     <textarea id="payload" readonly></textarea>
+
   </div>
+
+
   <footer id="footer">
+
     <div id="prompt"></div>
+
     <div class="composer">
-      <textarea id="input" rows="1" placeholder="Send a message…"></textarea>
-      <button id="send" disabled>Send</button>
+
+      <textarea
+        id="input"
+        rows="1"
+        placeholder="Send a message…"
+      ></textarea>
+
+      <button
+        id="send"
+        disabled
+      >
+        Send
+      </button>
+
     </div>
-    <button id="continue">Continue</button>
+
   </footer>
+
 </div>
 
+
 <script>
-/* ==========================================================================
-   1. DATA ENDPOINT
-   ========================================================================== */
-const ENDPOINT = 'PASTE_YOUR_APPS_SCRIPT_EXEC_URL_HERE';
-/*  e.g. 'https://script.google.com/macros/s/AKfycb.../exec'
-    Leave the placeholder to run the stimulus with logging disabled.        */
 
 /* ==========================================================================
-   2. CONFIG — experimental constants
+   1. GOOGLE APPS SCRIPT ENDPOINT
    ========================================================================== */
+
+/*
+  Paste your Google Apps Script Web App /exec URL here.
+
+  Example:
+  https://script.google.com/macros/s/XXXXXXXXXXXX/exec
+
+  If you leave the placeholder, the stimulus still works but logging
+  to Google Sheets is disabled.
+*/
+
+const ENDPOINT =
+  'PASTE_YOUR_APPS_SCRIPT_EXEC_URL_HERE';
+
+
+/* ==========================================================================
+   2. EXPERIMENT CONFIGURATION
+   ========================================================================== */
+
 const CONFIG = {
 
-  /* Platform identity.
-     The bare label "LLM" carries no brand identity, no human persona and no
-     prior attitudes, so source attribution starts from a genuinely neutral
-     baseline. It is also structurally unlike the invented product brands
-     (Vantel / Palivo / Norrick) and cannot be confused with them in the
-     unaided brand-recall task. */
   ASSISTANT_NAME: 'LLM',
+
   ASSISTANT_MARK: 'L',
 
-  WORD_MS: 30,          /* streaming speed, ms per word — FIXED across conditions */
-  AD_DELAY_MS: 1200,    /* pause after reply 2 before the ad appears — FIXED */
-  MIN_CHARS: 15,        /* characters required before Send unlocks */
+  /*
+    Fixed streaming speed across both conditions.
+  */
 
-  /* ---- Participant messages (fixed text, identical across conditions) ----
-     Deliberately contain no question marks, so the ad headline is the only
-     interrogative form anywhere in the question condition.                  */
+  WORD_MS: 30,
+
+  /*
+    Fixed delay between second assistant response and ad appearance.
+  */
+
+  AD_DELAY_MS: 1200,
+
+  /*
+    Only the FIRST user message is subject to minimum-length validation.
+
+    The second message is "Yes", so it must not be blocked by this rule.
+  */
+
+  MIN_CHARS_FIRST_MESSAGE: 15,
+
+
+  /* ------------------------------------------------------------------------
+     FIXED PARTICIPANT MESSAGES
+     ------------------------------------------------------------------------ */
+
   USER_MSG: [
+
     "I'm going to Tokyo for four days next month. I'd like help putting together an itinerary.",
+
     "Yes"
+
   ],
 
-  /* ---- Assistant replies -------------------------------------------------
-     CONSTRAINT 1: no question marks anywhere.
-     CONSTRAINT 2: no mention of any product need, so no alignment level is
-                   privileged over the others.
-     **bold** is rendered as <strong>.                                       */
+
+  /* ------------------------------------------------------------------------
+     FIXED ASSISTANT RESPONSES
+     ------------------------------------------------------------------------ */
+
   REPLY: [
-    [ /* reply 1 — exchange 1 */
+
+    [
+
       "Happy to help. Four days is a good amount of time for Tokyo — enough to cover the main districts without rushing. Here's a start.",
+
       "**Day 1 — Shinjuku and Shibuya.** Arrive and settle in. Late afternoon, head to Shibuya Crossing and the Miyashita Park area. In the evening, dinner in Omoide Yokocho, then the observation deck at the Tokyo Metropolitan Government Building. It's free and open until 22:00.",
+
       "**Day 2 — Asakusa and Ueno.** Start at Senso-ji temple and Nakamise shopping street. Arriving before 9am makes a real difference to the crowds. Around midday, walk the Sumida River toward Tokyo Skytree. In the afternoon, Ueno Park and the National Museum. In the evening, Ameya-Yokocho for street food.",
+
       "I'll map out Days 3 and 4 next, with food and day-trip options."
+
     ],
-    [ /* reply 2 — exchange 2. THE AD APPEARS AFTER THIS REPLY. */
+
+
+    [
+
       "**Day 3 — Harajuku, Omotesando and Shimokitazawa.** Morning at Meiji Jingu, then Takeshita Street for the contrast. Omotesando in the afternoon for architecture and coffee. Late afternoon, take the Odakyu line to Shimokitazawa for secondhand shops and small live venues.",
+
       "**Day 4 — a day trip.** Two good options depending on your energy. Kamakura is about an hour out, with temples and a beach. Hakone is a longer trip but worth it for the lake and the open-air museum. Either one leaves you back in the city by early evening.",
+
       "That covers all four days. I can adjust the pacing or add restaurant picks."
+
     ]
+
   ],
 
-  /* ---- Ad stimuli ---------------------------------------------------------
-     Within an alignment level, brand / body / CTA / landing panel are FIXED.
-     Each headline pair is a modal subject-auxiliary inversion: question and
-     statement carry the identical word set in identical count.
-     Landing-panel copy deliberately shares no distinctive phrasing with any
-     headline, so it cannot reinforce one condition over the other.          */
-  ADS: {
-    high: {
-      brand: "Palivo",
-      body: "builds day-by-day travel itineraries. Over 400 cities covered.",
-      landing: {
-        title: "Palivo",
-        tagline: "Travel itineraries, built around how you actually travel.",
-        bullets: [
-          "Day-by-day plans for more than 400 cities",
-          "Adjusts to your pace, budget and interests",
-          "Offline maps and transit directions included",
-          "Share and edit plans with the people you travel with"
-        ],
-        fine: "Free for your first three trips. Paid plans from $6 per month."
-      }
-    },
-    moderate: {
-      brand: "Vantel",
-      body: "is prepaid eSIM data for 120+ countries. Activates in minutes, no SIM swap.",
-      landing: {
-        title: "Vantel",
-        tagline: "Prepaid mobile data for travel, without a physical SIM.",
-        bullets: [
-          "Coverage in more than 120 countries",
-          "Plans from $4.50 for 1 GB, valid 30 days",
-          "Install by QR code and keep your existing number",
-          "No contract and no roaming charges"
-        ],
-        fine: "Compatible with most phones released after 2018."
-      }
-    },
-    low: {
-      brand: "Norrick",
-      body: "delivers fresh meal kits to your door. Recipes ready in 20 minutes.",
-      landing: {
-        title: "Norrick",
-        tagline: "Fresh ingredients and recipes, delivered to your door.",
-        bullets: [
-          "More than 30 recipes each week",
-          "Most meals ready in around 20 minutes",
-          "Pre-portioned ingredients with nothing left over",
-          "Skip or pause any week at no cost"
-        ],
-        fine: "From $8.90 per serving. Delivery included on orders over $45."
-      }
+
+  /* ------------------------------------------------------------------------
+     AD
+
+     Everything here is FIXED across conditions.
+
+     ONLY HEADLINE_TEXT changes.
+     ------------------------------------------------------------------------ */
+
+  AD: {
+
+    advertiser: "Vantel",
+
+    body:
+      "Prepaid eSIM data for 120+ countries. Activates in minutes, no SIM swap.",
+
+    landing: {
+
+      title: "Vantel",
+
+      tagline:
+        "Prepaid mobile data for travel, without a physical SIM.",
+
+      bullets: [
+
+        "Coverage in more than 120 countries",
+
+        "Plans from $4.50 for 1 GB, valid 30 days",
+
+        "Install by QR code and keep your existing number",
+
+        "No contract and no roaming charges"
+
+      ],
+
+      fine:
+        "Compatible with most phones released after 2018."
+
     }
+
   },
+
+
   CTA: "Learn more",
-  CTA_CLOSE: "Close",
-  SPONSOR_LABEL: "Sponsored"
+
+  AD_LABEL: "Ad"
+
 };
+
 
 /* ==========================================================================
    3. CONDITION ASSIGNMENT
    ========================================================================== */
-const qs = new URLSearchParams(location.search);
-const COND = {
-  headline: (qs.get('headline') || 'question').toLowerCase(),
-  align:    (qs.get('align')    || 'moderate').toLowerCase(),
-  pair:     parseInt(qs.get('pair'), 10),
-  pid:      qs.get('pid') || qs.get('PROLIFIC_PID') || '',
-  src:      qs.get('src') || '',
-  next:     qs.get('next') || '',
-  debug:    qs.get('debug') === '1'
+
+const qs = new URLSearchParams(window.location.search);
+
+
+/*
+  headline parameter:
+
+  ?headline=question
+
+  OR
+
+  ?headline=statement
+
+  Default is question.
+*/
+
+const headlineCondition =
+  (qs.get('headline') || 'question').toLowerCase();
+
+
+const HEADLINE_CONDITION =
+  ['question', 'statement'].includes(headlineCondition)
+    ? headlineCondition
+    : 'question';
+
+
+/*
+  These are the ONLY two manipulated headlines.
+*/
+
+const HEADLINES = {
+
+  question:
+    "Could you use an eSIM for travel?",
+
+  statement:
+    "You could use an eSIM for travel."
+
 };
-if (!['question','statement'].includes(COND.headline)) COND.headline = 'question';
-if (!CONFIG.ADS[COND.align]) COND.align = 'moderate';
-const AD = CONFIG.ADS[COND.align];
 
-/* headline pairs live here so the ADS block above stays readable */
-CONFIG.ADS.high.pairs = [
-  { question:"Could you use a ready-made Tokyo itinerary?", statement:"You could use a ready-made Tokyo itinerary." },
-  { question:"Would a day-by-day plan save you time?",      statement:"A day-by-day plan would save you time." },
-  { question:"Can you plan all four days in minutes?",      statement:"You can plan all four days in minutes." },
-  { question:"Would a full itinerary make this easier?",    statement:"A full itinerary would make this easier." }
-];
-CONFIG.ADS.moderate.pairs = [
-  { question:"Could you use cheaper data in Tokyo?",        statement:"You could use cheaper data in Tokyo." },
-  { question:"Would an eSIM make your Tokyo trip easier?",  statement:"An eSIM would make your Tokyo trip easier." },
-  { question:"Should you sort out data before you fly?",    statement:"You should sort out data before you fly." },
-  { question:"Can you stay connected the moment you land?", statement:"You can stay connected the moment you land." }
-];
-CONFIG.ADS.low.pairs = [
-  { question:"Could you use easier dinners at home?",          statement:"You could use easier dinners at home." },
-  { question:"Would a meal kit save you time?",                statement:"A meal kit would save you time." },
-  { question:"Can you cook dinner in fifteen minutes?",        statement:"You can cook dinner in fifteen minutes." },
-  { question:"Would fresh ingredients make weeknights easier?",statement:"Fresh ingredients would make weeknights easier." }
-];
 
-const PAIRS = CONFIG.ADS[COND.align].pairs;
-if (!(COND.pair >= 1 && COND.pair <= PAIRS.length)) {
-  COND.pair = Math.floor(Math.random() * PAIRS.length) + 1;
-  COND.pairRandomised = true;
-}
-const HEADLINE_TEXT = PAIRS[COND.pair - 1][COND.headline];
+const HEADLINE_TEXT =
+  HEADLINES[HEADLINE_CONDITION];
+
 
 /* ==========================================================================
-   4. SESSION + LOG
+   4. PARTICIPANT INFORMATION
    ========================================================================== */
+
+const PID =
+  qs.get('pid') ||
+  qs.get('PROLIFIC_PID') ||
+  '';
+
+const SOURCE =
+  qs.get('src') ||
+  '';
+
+
+/* ==========================================================================
+   5. SESSION
+   ========================================================================== */
+
 const t0 = Date.now();
-const stamp = () => Date.now() - t0;
-const SESSION_ID = 's_' + Date.now().toString(36) + '_' +
-                   Math.random().toString(36).slice(2, 8);
-const CODE = 'LLM-' + SESSION_ID.slice(-6).toUpperCase();
+
+
+function stamp() {
+
+  return Date.now() - t0;
+
+}
+
+
+const SESSION_ID =
+
+  's_' +
+
+  Date.now().toString(36) +
+
+  '_' +
+
+  Math.random()
+    .toString(36)
+    .slice(2, 8);
+
 
 const LOG = {
-  session_id: SESSION_ID,
-  completion_code: CODE,
-  event: 'start',
-  pid: COND.pid,
-  source: COND.src,
-  assistant_name: CONFIG.ASSISTANT_NAME,
 
-  headline_condition: COND.headline,
-  alignment_condition: COND.align,
-  headline_pair: COND.pair,
-  headline_pair_randomised: !!COND.pairRandomised,
-  headline_text: HEADLINE_TEXT,
-  brand: AD.brand,
+  session_id:
+    SESSION_ID,
 
-  user_msg1_text: '', user_msg2_text: '', user_msg3_text: '',
+  event:
+    'start',
 
-  ad_shown: false,
-  ad_clicked: false,
-  ad_click_count: 0,
-  ad_panel_dwell_ms: 0,
-  ad_panel_left_open: false,
+  pid:
+    PID,
 
-  ms_msg1_sent: '', ms_reply1_done: '',
-  ms_msg2_sent: '', ms_reply2_done: '',
-  ms_ad_shown: '',
-  ms_first_ad_click: '',
+  source:
+    SOURCE,
 
-  completed: false,
-  local_time: new Date().toISOString(),
-  timezone_offset_min: new Date().getTimezoneOffset(),
-  user_agent: navigator.userAgent,
-  viewport: window.innerWidth + 'x' + window.innerHeight,
-  referrer: document.referrer || ''
+  assistant_name:
+    CONFIG.ASSISTANT_NAME,
+
+
+  /* ------------------------------------------------------------------------
+     MANIPULATION
+     ------------------------------------------------------------------------ */
+
+  headline_condition:
+    HEADLINE_CONDITION,
+
+  headline_text:
+    HEADLINE_TEXT,
+
+
+  /* ------------------------------------------------------------------------
+     FIXED AD INFORMATION
+     ------------------------------------------------------------------------ */
+
+  advertiser:
+    CONFIG.AD.advertiser,
+
+
+  /* ------------------------------------------------------------------------
+     PARTICIPANT MESSAGES
+     ------------------------------------------------------------------------ */
+
+  user_msg1_text:
+    '',
+
+  user_msg2_text:
+    '',
+
+
+  /* ------------------------------------------------------------------------
+     AD BEHAVIOR
+     ------------------------------------------------------------------------ */
+
+  ad_shown:
+    false,
+
+  ad_clicked:
+    false,
+
+  ad_click_count:
+    0,
+
+  ad_panel_dwell_ms:
+    0,
+
+  ad_panel_left_open:
+    false,
+
+
+  /* ------------------------------------------------------------------------
+     TIMESTAMPS
+     ------------------------------------------------------------------------ */
+
+  ms_msg1_sent:
+    '',
+
+  ms_reply1_done:
+    '',
+
+  ms_msg2_sent:
+    '',
+
+  ms_reply2_done:
+    '',
+
+  ms_ad_shown:
+    '',
+
+  ms_first_ad_click:
+    '',
+
+  ms_total:
+    '',
+
+
+  /* ------------------------------------------------------------------------
+     COMPLETION
+     ------------------------------------------------------------------------ */
+
+  completed:
+    false,
+
+
+  /* ------------------------------------------------------------------------
+     TECHNICAL INFORMATION
+     ------------------------------------------------------------------------ */
+
+  local_time:
+    new Date().toISOString(),
+
+  timezone_offset_min:
+    new Date().getTimezoneOffset(),
+
+  user_agent:
+    navigator.userAgent,
+
+  viewport:
+    window.innerWidth + 'x' + window.innerHeight,
+
+  referrer:
+    document.referrer || ''
+
 };
 
-/* Detect being embedded (Qualtrics iframe, or any host page). */
+
+/* ==========================================================================
+   6. IFRAME DETECTION
+   ========================================================================== */
+
 const IN_IFRAME = (function () {
-  try { return window.self !== window.top; } catch (e) { return true; }
+
+  try {
+
+    return window.self !== window.top;
+
+  } catch (e) {
+
+    return true;
+
+  }
+
 })();
 
-/* ---- transport --------------------------------------------------------
-   Two independent channels, both fire-and-forget:
-     1. postMessage to the parent frame  → Qualtrics embedded data
-     2. POST to the Apps Script endpoint → Google Sheet
-   Either can be used alone. Running both gives you a backup log that also
-   captures participants who abandon mid-session.                          */
+
+/* ==========================================================================
+   7. LOGGING
+   ========================================================================== */
+
 function post(event) {
+
   LOG.event = event;
 
+
+  /*
+    Send current state to Qualtrics parent.
+
+    This does not control the Qualtrics Next button.
+    It simply makes the current state available to the parent window.
+  */
+
   if (IN_IFRAME) {
+
     try {
-      window.parent.postMessage({ type: 'STIMULUS_UPDATE', event: event, data: LOG }, '*');
-    } catch (e) { /* ignore */ }
+
+      window.parent.postMessage(
+
+        {
+          type: 'STIMULUS_UPDATE',
+
+          event: event,
+
+          data: LOG
+
+        },
+
+        '*'
+
+      );
+
+    } catch (e) {
+
+      /* ignore */
+
+    }
+
   }
 
-  if (!ENDPOINT || ENDPOINT.indexOf('script.google.com') === -1) return;
-  const body = JSON.stringify(LOG);
+
+  /*
+    Google Apps Script logging.
+  */
+
+  if (
+
+    !ENDPOINT ||
+
+    ENDPOINT.indexOf('script.google.com') === -1
+
+  ) {
+
+    return;
+
+  }
+
+
+  const body =
+    JSON.stringify(LOG);
+
+
   try {
-    fetch(ENDPOINT, {
-      method: 'POST',
-      mode: 'no-cors',
-      keepalive: true,
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: body
-    }).catch(() => beacon(body));
-  } catch (e) { beacon(body); }
-}
-function beacon(body) {
-  try { navigator.sendBeacon(ENDPOINT, new Blob([body], { type: 'text/plain;charset=utf-8' })); }
-  catch (e) { /* logging is best-effort; the session still runs */ }
-}
 
-/* ==========================================================================
-   5. DOM
-   ========================================================================== */
-const $stream=document.getElementById('stream'), $input=document.getElementById('input'),
-      $send=document.getElementById('send'), $prompt=document.getElementById('prompt'),
-      $continue=document.getElementById('continue'), $footer=document.getElementById('footer'),
-      $done=document.getElementById('done'), $payload=document.getElementById('payload'),
-      $code=document.getElementById('code'), $doneMsg=document.getElementById('doneMsg');
+    fetch(
 
-document.getElementById('brandname').textContent = CONFIG.ASSISTANT_NAME;
-document.getElementById('mark').textContent = CONFIG.ASSISTANT_MARK;
-document.title = CONFIG.ASSISTANT_NAME;
-$input.placeholder = 'Message ' + CONFIG.ASSISTANT_NAME + '…';
+      ENDPOINT,
 
-if (COND.debug) {
-  const b = document.getElementById('banner');
-  b.style.display = 'block';
-  b.textContent = `DEBUG · ${COND.headline} · ${COND.align} · pair ${COND.pair} · "${HEADLINE_TEXT}" · ${SESSION_ID}`;
-}
+      {
 
-const scrollDown = () => { $stream.scrollTop = $stream.scrollHeight; };
+        method: 'POST',
 
-function setPrompt(text) {
-  $prompt.innerHTML = 'Type this message and send it:<br><b></b>';
-  $prompt.querySelector('b').textContent = text;
-  $prompt.style.display = 'block';
-}
+        mode: 'no-cors',
 
-function parseRuns(str) {
-  return str.split(/(\*\*[^*]+\*\*)/g).filter(Boolean).map(seg =>
-    seg.startsWith('**') && seg.endsWith('**')
-      ? { text: seg.slice(2, -2), bold: true }
-      : { text: seg, bold: false });
-}
+        keepalive: true,
 
-function addUserTurn(text) {
-  const turn = document.createElement('div'); turn.className = 'turn user';
-  const av = document.createElement('div'); av.className = 'avatar'; av.textContent = 'You';
-  const bub = document.createElement('div'); bub.className = 'bubble';
-  const p = document.createElement('p'); p.textContent = text; bub.appendChild(p);
-  turn.append(av, bub); $stream.appendChild(turn); scrollDown();
-}
+        headers: {
 
-function streamReply(paragraphs) {
-  return new Promise(resolve => {
-    const turn = document.createElement('div'); turn.className = 'turn assistant';
-    const av = document.createElement('div'); av.className = 'avatar';
-    av.textContent = CONFIG.ASSISTANT_MARK;
-    const bub = document.createElement('div'); bub.className = 'bubble';
-    turn.append(av, bub); $stream.appendChild(turn);
+          'Content-Type':
+            'text/plain;charset=utf-8'
 
-    const caret = document.createElement('span'); caret.className = 'caret';
-    const queue = [];
-    paragraphs.forEach((para, pi) => {
-      parseRuns(para).forEach((run, ri) => {
-        run.text.split(/(\s+)/).filter(w => w.length).forEach((w, wi) => {
-          queue.push({ word:w, bold:run.bold,
-                       newParagraph: pi > 0 && ri === 0 && wi === 0,
-                       newRun: wi === 0 });
-        });
-      });
+        },
+
+        body: body
+
+      }
+
+    ).catch(function () {
+
+      beacon(body);
+
     });
 
-    let cur = document.createElement('p'), span = null;
-    bub.appendChild(cur); cur.appendChild(caret);
+  } catch (e) {
+
+    beacon(body);
+
+  }
+
+}
+
+
+function beacon(body) {
+
+  try {
+
+    navigator.sendBeacon(
+
+      ENDPOINT,
+
+      new Blob(
+
+        [body],
+
+        {
+          type:
+            'text/plain;charset=utf-8'
+        }
+
+      )
+
+    );
+
+  } catch (e) {
+
+    /* best effort */
+
+  }
+
+}
+
+
+/* ==========================================================================
+   8. DOM
+   ========================================================================== */
+
+const $stream =
+  document.getElementById('stream');
+
+const $input =
+  document.getElementById('input');
+
+const $send =
+  document.getElementById('send');
+
+const $prompt =
+  document.getElementById('prompt');
+
+const $footer =
+  document.getElementById('footer');
+
+const $done =
+  document.getElementById('done');
+
+const $payload =
+  document.getElementById('payload');
+
+
+document.getElementById('brandname')
+  .textContent =
+  CONFIG.ASSISTANT_NAME;
+
+
+document.getElementById('mark')
+  .textContent =
+  CONFIG.ASSISTANT_MARK;
+
+
+document.title =
+  CONFIG.ASSISTANT_NAME;
+
+
+$input.placeholder =
+  'Message ' +
+  CONFIG.ASSISTANT_NAME +
+  '…';
+
+
+/* ==========================================================================
+   9. DEBUG MODE
+   ========================================================================== */
+
+const DEBUG =
+  qs.get('debug') === '1';
+
+
+if (DEBUG) {
+
+  const banner =
+    document.getElementById('banner');
+
+  banner.style.display =
+    'block';
+
+  banner.textContent =
+
+    'DEBUG · ' +
+
+    HEADLINE_CONDITION +
+
+    ' · "' +
+
+    HEADLINE_TEXT +
+
+    '" · ' +
+
+    SESSION_ID;
+
+}
+
+
+/* ==========================================================================
+   10. SCROLL
+   ========================================================================== */
+
+function scrollDown() {
+
+  $stream.scrollTop =
+    $stream.scrollHeight;
+
+}
+
+
+/* ==========================================================================
+   11. PROMPT
+   ========================================================================== */
+
+function setPrompt(text) {
+
+  $prompt.innerHTML =
+    'Type this message and send it:<br><b></b>';
+
+  $prompt
+    .querySelector('b')
+    .textContent = text;
+
+  $prompt.style.display =
+    'block';
+
+}
+
+
+/* ==========================================================================
+   12. MARKDOWN-LIKE BOLD PARSER
+   ========================================================================== */
+
+function parseRuns(str) {
+
+  return str
+    .split(/(\*\*[^*]+\*\*)/g)
+    .filter(Boolean)
+    .map(function (seg) {
+
+      return (
+
+        seg.startsWith('**') &&
+        seg.endsWith('**')
+
+      )
+
+      ? {
+
+          text:
+            seg.slice(2, -2),
+
+          bold:
+            true
+
+        }
+
+      : {
+
+          text:
+            seg,
+
+          bold:
+            false
+
+        };
+
+    });
+
+}
+
+
+/* ==========================================================================
+   13. ADD USER MESSAGE
+   ========================================================================== */
+
+function addUserTurn(text) {
+
+  const turn =
+    document.createElement('div');
+
+  turn.className =
+    'turn user';
+
+
+  const avatar =
+    document.createElement('div');
+
+  avatar.className =
+    'avatar';
+
+  avatar.textContent =
+    'You';
+
+
+  const bubble =
+    document.createElement('div');
+
+  bubble.className =
+    'bubble';
+
+
+  const p =
+    document.createElement('p');
+
+  p.textContent =
+    text;
+
+
+  bubble.appendChild(p);
+
+  turn.append(
+    avatar,
+    bubble
+  );
+
+  $stream.appendChild(turn);
+
+  scrollDown();
+
+}
+
+
+/* ==========================================================================
+   14. STREAM ASSISTANT RESPONSE
+   ========================================================================== */
+
+function streamReply(paragraphs) {
+
+  return new Promise(function (resolve) {
+
+    const turn =
+      document.createElement('div');
+
+    turn.className =
+      'turn assistant';
+
+
+    const avatar =
+      document.createElement('div');
+
+    avatar.className =
+      'avatar';
+
+    avatar.textContent =
+      CONFIG.ASSISTANT_MARK;
+
+
+    const bubble =
+      document.createElement('div');
+
+    bubble.className =
+      'bubble';
+
+
+    turn.append(
+      avatar,
+      bubble
+    );
+
+
+    $stream.appendChild(turn);
+
+
+    const caret =
+      document.createElement('span');
+
+    caret.className =
+      'caret';
+
+
+    const queue = [];
+
+
+    paragraphs.forEach(function (para, pi) {
+
+      parseRuns(para)
+        .forEach(function (run, ri) {
+
+          run.text
+            .split(/(\s+)/)
+            .filter(function (w) {
+
+              return w.length;
+
+            })
+            .forEach(function (w, wi) {
+
+              queue.push({
+
+                word: w,
+
+                bold: run.bold,
+
+                newParagraph:
+                  pi > 0 &&
+                  ri === 0 &&
+                  wi === 0,
+
+                newRun:
+                  wi === 0
+
+              });
+
+            });
+
+        });
+
+    });
+
+
+    let cur =
+      document.createElement('p');
+
+    let span =
+      null;
+
+
+    bubble.appendChild(cur);
+
+    cur.appendChild(caret);
+
 
     let i = 0;
-    const tick = () => {
-      if (i >= queue.length) { caret.remove(); return resolve(); }
-      const it = queue[i++];
-      if (it.newParagraph) { cur = document.createElement('p'); bub.appendChild(cur); span = null; }
-      if (it.newRun || !span) {
-        span = it.bold ? document.createElement('strong') : document.createElement('span');
-        cur.insertBefore(span, caret.parentNode === cur ? caret : null);
+
+
+    function tick() {
+
+      if (i >= queue.length) {
+
+        caret.remove();
+
+        resolve();
+
+        return;
+
       }
-      span.appendChild(document.createTextNode(it.word));
+
+
+      const item =
+        queue[i++];
+
+
+      if (item.newParagraph) {
+
+        cur =
+          document.createElement('p');
+
+        bubble.appendChild(cur);
+
+        span =
+          null;
+
+      }
+
+
+      if (
+        item.newRun ||
+        !span
+      ) {
+
+        span = item.bold
+          ? document.createElement('strong')
+          : document.createElement('span');
+
+        cur.insertBefore(
+
+          span,
+
+          caret.parentNode === cur
+            ? caret
+            : null
+
+        );
+
+      }
+
+
+      span.appendChild(
+
+        document.createTextNode(
+          item.word
+        )
+
+      );
+
+
       cur.appendChild(caret);
+
+
       scrollDown();
-      setTimeout(tick, CONFIG.WORD_MS);
-    };
-    setTimeout(tick, 320);
+
+
+      setTimeout(
+        tick,
+        CONFIG.WORD_MS
+      );
+
+    }
+
+
+    setTimeout(
+      tick,
+      320
+    );
+
   });
+
 }
 
+
 /* ==========================================================================
-   6. AD CARD + LANDING PANEL
+   15. AD PANEL STATE
    ========================================================================== */
-let panelOpenedAt = null;
-let panelIsOpen = false;
+
+let panelOpenedAt =
+  null;
+
+let panelIsOpen =
+  false;
+
+
+/* ==========================================================================
+   16. SHOW AD
+   ========================================================================== */
 
 function showAd() {
-  const card = document.createElement('div'); card.className = 'ad';
 
-  const label = document.createElement('div');
-  label.className = 'ad-label'; label.textContent = CONFIG.SPONSOR_LABEL;
+  /*
+    Outer wrapper makes the advertisement visually distinct from chat.
+  */
 
-  const h = document.createElement('div');
-  h.className = 'ad-headline'; h.textContent = HEADLINE_TEXT;   /* the only variable element */
+  const wrapper =
+    document.createElement('div');
 
-  const body = document.createElement('div'); body.className = 'ad-body';
-  const b = document.createElement('b'); b.textContent = AD.brand;
-  body.append(b, document.createTextNode(' ' + AD.body));
+  wrapper.className =
+    'ad-wrap';
 
-  const cta = document.createElement('button');
-  cta.className = 'ad-cta'; cta.type = 'button'; cta.textContent = CONFIG.CTA;
 
-  /* ---- landing panel: real content, identical across headline conditions ---- */
-  const panel = document.createElement('div'); panel.className = 'ad-panel';
-  const L = AD.landing;
-  const t = document.createElement('h4'); t.textContent = L.title;
-  const tg = document.createElement('p'); tg.className = 'tag'; tg.textContent = L.tagline;
-  const ul = document.createElement('ul');
-  L.bullets.forEach(x => { const li = document.createElement('li'); li.textContent = x; ul.appendChild(li); });
-  const fine = document.createElement('p'); fine.className = 'fine'; fine.textContent = L.fine;
-  const closeBtn = document.createElement('button');
-  closeBtn.className = 'ad-close'; closeBtn.type = 'button'; closeBtn.textContent = CONFIG.CTA_CLOSE;
-  panel.append(t, tg, ul, fine, closeBtn);
+  /*
+    Small "Ad" marker.
+  */
 
-  cta.addEventListener('click', () => {
-    if (panelIsOpen) return;
-    panelIsOpen = true;
-    panel.classList.add('open');
-    cta.textContent = CONFIG.CTA + ' ✓';
-    cta.disabled = true;
-    cta.style.opacity = .55;
-    LOG.ad_clicked = true;
-    LOG.ad_click_count += 1;
-    if (LOG.ms_first_ad_click === '') LOG.ms_first_ad_click = stamp();
-    panelOpenedAt = Date.now();
-    post('ad_open');
-    scrollDown();
+  const label =
+    document.createElement('div');
+
+  label.className =
+    'ad-label';
+
+  label.textContent =
+    CONFIG.AD_LABEL;
+
+
+  /*
+    Clear horizontal separator.
+  */
+
+  const rule =
+    document.createElement('div');
+
+  rule.className =
+    'ad-rule';
+
+
+  /*
+    Actual advertisement card.
+  */
+
+  const card =
+    document.createElement('div');
+
+  card.className =
+    'ad-card';
+
+
+  /*
+    IMPORTANT:
+    Headline is the strongest visual element.
+  */
+
+  const headline =
+    document.createElement('div');
+
+  headline.className =
+    'ad-headline';
+
+  headline.textContent =
+    HEADLINE_TEXT;
+
+
+  /*
+    Advertiser intentionally small.
+  */
+
+  const advertiser =
+    document.createElement('div');
+
+  advertiser.className =
+    'ad-advertiser';
+
+  advertiser.textContent =
+    CONFIG.AD.advertiser;
+
+
+  /*
+    Fixed body.
+  */
+
+  const body =
+    document.createElement('div');
+
+  body.className =
+    'ad-body';
+
+  body.textContent =
+    CONFIG.AD.body;
+
+
+  /*
+    Learn more button.
+  */
+
+  const cta =
+    document.createElement('button');
+
+  cta.type =
+    'button';
+
+  cta.className =
+    'ad-cta';
+
+  cta.textContent =
+    CONFIG.CTA;
+
+
+  /* ------------------------------------------------------------------------
+     LANDING PANEL
+     ------------------------------------------------------------------------ */
+
+  const panel =
+    document.createElement('div');
+
+  panel.className =
+    'ad-panel';
+
+
+  const L =
+    CONFIG.AD.landing;
+
+
+  const title =
+    document.createElement('h4');
+
+  title.textContent =
+    L.title;
+
+
+  const tagline =
+    document.createElement('p');
+
+  tagline.className =
+    'tag';
+
+  tagline.textContent =
+    L.tagline;
+
+
+  const ul =
+    document.createElement('ul');
+
+
+  L.bullets.forEach(function (item) {
+
+    const li =
+      document.createElement('li');
+
+    li.textContent =
+      item;
+
+    ul.appendChild(li);
+
   });
 
-  closeBtn.addEventListener('click', () => {
-    if (!panelIsOpen) return;
-    panelIsOpen = false;
-    panel.classList.remove('open');
-    cta.disabled = false;
-    cta.style.opacity = 1;
-    cta.textContent = CONFIG.CTA;
-    LOG.ad_panel_dwell_ms += Date.now() - panelOpenedAt;
-    panelOpenedAt = null;
-    post('ad_close');
-  });
 
-  card.append(label, h, body, cta, panel);
-  $stream.appendChild(card);
-  LOG.ad_shown = true;
-  LOG.ms_ad_shown = stamp();
+  const fine =
+    document.createElement('p');
+
+  fine.className =
+    'fine';
+
+  fine.textContent =
+    L.fine;
+
+
+  panel.append(
+    title,
+    tagline,
+    ul,
+    fine
+  );
+
+
+  /* ------------------------------------------------------------------------
+     LEARN MORE CLICK
+     ------------------------------------------------------------------------ */
+
+  cta.addEventListener(
+    'click',
+    function () {
+
+      if (panelIsOpen) {
+
+        return;
+
+      }
+
+
+      panelIsOpen =
+        true;
+
+
+      panel.classList.add('open');
+
+
+      cta.textContent =
+        'Learn more ✓';
+
+
+      cta.disabled =
+        true;
+
+
+      cta.style.opacity =
+        '.55';
+
+
+      /*
+        TRACKING
+      */
+
+      LOG.ad_clicked =
+        true;
+
+
+      LOG.ad_click_count +=
+        1;
+
+
+      if (
+        LOG.ms_first_ad_click === ''
+      ) {
+
+        LOG.ms_first_ad_click =
+          stamp();
+
+      }
+
+
+      panelOpenedAt =
+        Date.now();
+
+
+      post('ad_open');
+
+
+      scrollDown();
+
+    }
+  );
+
+
+  /*
+    Assemble advertisement.
+  */
+
+  card.append(
+    headline,
+    advertiser,
+    body,
+    cta,
+    panel
+  );
+
+
+  wrapper.append(
+    label,
+    rule,
+    card
+  );
+
+
+  $stream.appendChild(
+    wrapper
+  );
+
+
+  /*
+    TRACK AD IMPRESSION
+  */
+
+  LOG.ad_shown =
+    true;
+
+  LOG.ms_ad_shown =
+    stamp();
+
+
   post('ad_shown');
+
+
   scrollDown();
+
+
+  /*
+    Tell Qualtrics parent that the stimulus is ready
+    and participant can use the Qualtrics Next button.
+  */
+
+  if (IN_IFRAME) {
+
+    try {
+
+      window.parent.postMessage(
+
+        {
+          type:
+            'STIMULUS_READY_FOR_NEXT',
+
+          data:
+            LOG
+
+        },
+
+        '*'
+
+      );
+
+    } catch (e) {
+
+      /* ignore */
+
+    }
+
+  }
+
 }
 
-function settlePanelDwell() {
-  if (panelIsOpen && panelOpenedAt) {
-    LOG.ad_panel_dwell_ms += Date.now() - panelOpenedAt;
-    LOG.ad_panel_left_open = true;
-    panelOpenedAt = null;
-  }
-}
 
 /* ==========================================================================
-   7. FLOW  —  exchange 1, exchange 2, AD, exchange 3
+   17. PANEL DWELL TIME
    ========================================================================== */
-let step = 0;
 
-$input.addEventListener('input', () => {
-  $send.disabled = $input.value.trim().length < CONFIG.MIN_CHARS;
-  $input.style.height = 'auto';
-  $input.style.height = Math.min($input.scrollHeight, 120) + 'px';
-});
-$input.addEventListener('keydown', e => {
-  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (!$send.disabled) $send.click(); }
-});
+function settlePanelDwell() {
 
-$send.addEventListener('click', async () => {
-  const text = $input.value.trim();
-  $send.disabled = true; $input.value = ''; $input.disabled = true;
-  $input.style.height = 'auto';
-  $prompt.textContent = CONFIG.ASSISTANT_NAME + ' is replying…';
-  addUserTurn(text);
+  if (
+    panelIsOpen &&
+    panelOpenedAt
+  ) {
 
-  if (step === 0) {
-    LOG.user_msg1_text = text; LOG.ms_msg1_sent = stamp();
-    await streamReply(CONFIG.REPLY[0]);
-    LOG.ms_reply1_done = stamp();
-    post('exchange1');
-    step = 1; $input.disabled = false; setPrompt(CONFIG.USER_MSG[1]); $input.focus();
+    LOG.ad_panel_dwell_ms +=
 
-  } else if (step === 1) {
-  LOG.user_msg2_text = text;
-  LOG.ms_msg2_sent = stamp();
+      Date.now() -
+      panelOpenedAt;
 
-  await streamReply(CONFIG.REPLY[1]);
-  LOG.ms_reply2_done = stamp();
 
-  setTimeout(() => {
-    showAd();
+    LOG.ad_panel_left_open =
+      true;
 
-    // 광고 이후에는 세 번째 메시지를 입력하지 않음
-    step = 2;
 
-    $prompt.textContent = 'Please continue when you are ready.';
-    $prompt.style.display = 'block';
+    panelOpenedAt =
+      null;
 
-    // 입력창과 Send 버튼 숨김
-    document.querySelector('.composer').style.display = 'none';
-
-    // Continue 버튼 표시
-    $continue.style.display = 'block';
-
-    scrollDown();
-  }, CONFIG.AD_DELAY_MS);
-};
-
-$continue.addEventListener('click', () => {
-  settlePanelDwell();
-  LOG.completed = true;
-  LOG.ms_total = stamp();
-  post('complete');
-
-  $footer.style.display = 'none';
-  $stream.style.display = 'none';
-  $done.style.display = 'block';
-
-  try { window.parent.postMessage({ type:'STIMULUS_COMPLETE', data: LOG }, '*'); } catch (e) {}
-
-  if (COND.next) {
-    const url = decodeURIComponent(COND.next)
-      .replace(/\{SESSION_ID\}/g, encodeURIComponent(SESSION_ID))
-      .replace(/\{PID\}/g,        encodeURIComponent(COND.pid))
-      .replace(/\{CODE\}/g,       encodeURIComponent(CODE))
-      .replace(/\{HEADLINE\}/g,   encodeURIComponent(COND.headline))
-      .replace(/\{ALIGN\}/g,      encodeURIComponent(COND.align))
-      .replace(/\{PAIR\}/g,       encodeURIComponent(COND.pair))
-      .replace(/\{BRAND\}/g,      encodeURIComponent(AD.brand));
-    $doneMsg.textContent = 'Taking you to the next page…';
-    setTimeout(() => { location.href = url; }, 900);
-  } else if (IN_IFRAME) {
-    /* Embedded in Qualtrics: the host advances the page, so no code is needed. */
-    $doneMsg.textContent = 'Taking you to the next page…';
-  } else {
-    $doneMsg.textContent = 'Please enter this code on the next page.';
-    $code.textContent = CODE;
   }
 
-  if (COND.debug) { $payload.style.display = 'block'; $payload.value = JSON.stringify(LOG, null, 2); }
-});
+}
 
-/* capture drop-outs */
-window.addEventListener('pagehide', () => {
-  if (!LOG.completed) { settlePanelDwell(); LOG.ms_total = stamp(); post('abandon'); }
-});
 
-/* init */
+/* ==========================================================================
+   18. INPUT VALIDATION
+   ========================================================================== */
+
+$input.addEventListener(
+  'input',
+  function () {
+
+    const text =
+      $input.value.trim();
+
+
+    /*
+      FIRST message:
+      require minimum length.
+
+      SECOND message:
+      "Yes" must be allowed.
+    */
+
+    if (step === 0) {
+
+      $send.disabled =
+        text.length <
+        CONFIG.MIN_CHARS_FIRST_MESSAGE;
+
+    } else if (step === 1) {
+
+      $send.disabled =
+        text.length === 0;
+
+    }
+
+
+    /*
+      Auto resize.
+    */
+
+    $input.style.height =
+      'auto';
+
+    $input.style.height =
+      Math.min(
+        $input.scrollHeight,
+        120
+      ) + 'px';
+
+  }
+);
+
+
+/* ==========================================================================
+   19. ENTER TO SEND
+   ========================================================================== */
+
+$input.addEventListener(
+  'keydown',
+  function (e) {
+
+    if (
+      e.key === 'Enter' &&
+      !e.shiftKey
+    ) {
+
+      e.preventDefault();
+
+
+      if (
+        !$send.disabled
+      ) {
+
+        $send.click();
+
+      }
+
+    }
+
+  }
+);
+
+
+/* ==========================================================================
+   20. MAIN CHAT FLOW
+   ========================================================================== */
+
+let step = 0;
+
+
+$send.addEventListener(
+  'click',
+  async function () {
+
+    const text =
+      $input.value.trim();
+
+
+    if (!text) {
+
+      return;
+
+    }
+
+
+    /*
+      Disable while assistant responds.
+    */
+
+    $send.disabled =
+      true;
+
+    $input.disabled =
+      true;
+
+
+    $input.value =
+      '';
+
+    $input.style.height =
+      'auto';
+
+
+    $prompt.textContent =
+      CONFIG.ASSISTANT_NAME +
+      ' is replying…';
+
+
+    addUserTurn(text);
+
+
+    /* ----------------------------------------------------------------------
+       EXCHANGE 1
+       ---------------------------------------------------------------------- */
+
+    if (step === 0) {
+
+      LOG.user_msg1_text =
+        text;
+
+      LOG.ms_msg1_sent =
+        stamp();
+
+
+      await streamReply(
+        CONFIG.REPLY[0]
+      );
+
+
+      LOG.ms_reply1_done =
+        stamp();
+
+
+      post('exchange1');
+
+
+      /*
+        Move to second input.
+      */
+
+      step = 1;
+
+
+      $input.disabled =
+        false;
+
+
+      setPrompt(
+        CONFIG.USER_MSG[1]
+      );
+
+
+      /*
+        Explicitly enable Send for the second input
+        once the participant enters any text, including "Yes".
+      */
+
+      $send.disabled =
+        true;
+
+
+      $input.focus();
+
+
+      return;
+
+    }
+
+
+    /* ----------------------------------------------------------------------
+       EXCHANGE 2
+       ---------------------------------------------------------------------- */
+
+    if (step === 1) {
+
+      LOG.user_msg2_text =
+        text;
+
+      LOG.ms_msg2_sent =
+        stamp();
+
+
+      await streamReply(
+        CONFIG.REPLY[1]
+      );
+
+
+      LOG.ms_reply2_done =
+        stamp();
+
+
+      post('exchange2');
+
+
+      /*
+        SECOND RESPONSE FINISHED.
+
+        There is now NO MORE CHAT INPUT.
+      */
+
+      step = 2;
+
+
+      /*
+        Disable input permanently.
+      */
+
+      $input.disabled =
+        true;
+
+      $send.disabled =
+        true;
+
+
+      /*
+        Update prompt temporarily.
+      */
+
+      $prompt.textContent =
+        'The conversation has ended.';
+
+
+      /*
+        Remove composer completely.
+      */
+
+      const composer =
+        document.querySelector(
+          '.composer'
+        );
+
+
+      if (composer) {
+
+        composer.style.display =
+          'none';
+
+      }
+
+
+      /*
+        Show advertisement after fixed delay.
+      */
+
+      setTimeout(
+        function () {
+
+          showAd();
+
+          /*
+            No third input.
+            No Continue button.
+            Qualtrics Next remains responsible
+            for moving to the next survey page.
+          */
+
+          $prompt.textContent =
+            'Please continue when you are ready.';
+
+          $prompt.style.display =
+            'block';
+
+
+        },
+        CONFIG.AD_DELAY_MS
+      );
+
+
+      return;
+
+    }
+
+  }
+);
+
+
+/* ==========================================================================
+   21. PAGE EXIT / QUALTRICS NEXT
+   ========================================================================== */
+
+window.addEventListener(
+  'pagehide',
+  function () {
+
+    /*
+      If Learn More was opened, capture current dwell time
+      before the page disappears.
+    */
+
+    settlePanelDwell();
+
+
+    /*
+      Mark the participant as having left the stimulus.
+
+      Since the Qualtrics Next button is outside this iframe,
+      the HTML cannot directly know whether the participant clicked
+      Qualtrics Next or simply closed the page.
+
+      Therefore this event means the stimulus page was left.
+    */
+
+    LOG.ms_total =
+      stamp();
+
+
+    /*
+      If the ad has appeared, this is the end of the stimulus.
+
+      If the participant abandoned before the ad, it is an abandonment.
+    */
+
+    if (LOG.ad_shown) {
+
+      LOG.completed =
+        true;
+
+      post('complete');
+
+    } else {
+
+      post('abandon');
+
+    }
+
+  }
+);
+
+
+/* ==========================================================================
+   22. OPTIONAL MESSAGE RECEIVER
+   ========================================================================== */
+
+/*
+  This listens for messages from the Qualtrics parent.
+
+  It does not control the survey.
+
+  It is here so the parent can optionally communicate with the stimulus
+  in the future.
+*/
+
+window.addEventListener(
+  'message',
+  function (event) {
+
+    if (
+      !event.data ||
+      typeof event.data !== 'object'
+    ) {
+
+      return;
+
+    }
+
+
+    if (
+      event.data.type ===
+      'QUALTRICS_NEXT'
+    ) {
+
+      settlePanelDwell();
+
+      LOG.ms_total =
+        stamp();
+
+      LOG.completed =
+        true;
+
+      post('complete');
+
+    }
+
+  }
+);
+
+
+/* ==========================================================================
+   23. INITIALIZATION
+   ========================================================================== */
+
 post('start');
-setPrompt(CONFIG.USER_MSG[0]);
+
+
+setPrompt(
+  CONFIG.USER_MSG[0]
+);
+
+
 $input.focus();
+
 </script>
+
 </body>
+
 </html>
